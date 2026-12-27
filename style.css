@@ -288,6 +288,9 @@ html, body {
 #play-screen.mode-birthday {
   background: #7c4b27;
 }
+#play-screen.mode-pipipao {
+  background: #4ba83c;
+}
 
 /* 左上の丸いピンク・ホームボタン（画面高さに連動してちょうどいい引きサイズ） */
 .home-fab {
@@ -341,6 +344,10 @@ html, body {
   height: 43%;
   background: linear-gradient(180deg, #fff5d9 0%, #ffecc2 74%, #945d34 76%, #7c4b27 100%);
 }
+#play-screen.mode-pipipao .stage-wrap {
+  height: 43%;
+  background: linear-gradient(180deg, #61ccff 0%, #cbf0ff 60%, #6fd056 72%, #4ba83c 100%);
+}
 
 .stage-svg {
   width: 100%;
@@ -351,7 +358,7 @@ html, body {
 /* キャラはすべて60fps物理エンジンで制御 */
 #acorn-root, #dojo-root, .tree-hit, #purin-root, #muffin-root,
 #totoro-big-root, #totoro-mid-root, #totoro-small-root,
-#bday-cake-root, .bday-balloon-hit {
+#bday-cake-root, .bday-balloon-hit, #hana-root, #momo-root {
   cursor: pointer;
 }
 
@@ -441,6 +448,10 @@ html, body {
 #play-screen.mode-birthday .piano-shell {
   height: 57%;
   background: linear-gradient(180deg, #8f5830 0%, #73421f 52%, #4f2b12 100%);
+}
+#play-screen.mode-pipipao .piano-shell {
+  height: 57%;
+  background: linear-gradient(180deg, #4ba83c 0%, #3a8c2e 52%, #245e1c 100%);
 }
 
 .piano-arch {
