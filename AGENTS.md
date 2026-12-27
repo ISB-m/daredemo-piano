@@ -13,7 +13,7 @@
 |---|---|
 | `index.html` | 極薄シェル（ホーム枠・`scene-free`・鍵盤・スクリプト読込のみ） |
 | `app.js` | 共通演奏エンジン、60fps ループ、鍵盤入力、フィナーレ制御、`?preview=` 制御 |
-| `audio.js` | FluidR3_GM Bright Acoustic Piano（`E3 / MIDI 52`〜`C7 / MIDI 96` の全45鍵）＋実録音 SE |
+| `audio.js` | FluidR3_GM Bright Acoustic Piano（`E3 / MIDI 52`〜`E7 / MIDI 100` の全49鍵）＋実録音 SE |
 | `songs/registry.js`、`songs/<id>.js` | 曲の登録。1曲＝1モジュール |
 | `style.css` | 画面と曲モードごとの見た目 |
 | `sw.js` | PWA オフラインキャッシュ |
@@ -21,8 +21,6 @@
 | `tools/upload_server.py` | iPhone から動画・画像を一時受信（AirDrop の代替、`tmp_uploads/` に保存） |
 
 曲モジュールが持つ項目：`id`, `title`, `ariaLabel`, `modeClass`, `offsets`, `cardSvg`, `stageSvg`, `previewPresets`, `init`, `updateStage`, `tick`, `spawnFinaleItem`, `clearTapTimers`
-
-上の構成は統合後の形。`songs/`、`scripts/`、`tools/` がまだ無い場合は未統合なので、作業前に `git log` とブランチを確認する。
 
 ## 3. デザイン・演出・操作性の鉄則
 - **イラスト**：自己流のデフォルメアレンジはしない。公式映像・参考フレームで構図とパーツ比率を実測してから SVG を描く。

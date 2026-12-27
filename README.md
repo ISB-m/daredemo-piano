@@ -23,7 +23,7 @@ GitHub Pagesへの反映後、ホーム画面アプリを一度スワイプし�
 
 | 用途 | コマンド |
 |---|---|
-| ローカル起動（<http://localhost:8000/>） | `python3 -m http.server 8000` |
+| ローカル起動（<http://localhost:8766/>） | `python3 -m http.server 8766` |
 | 構文・音域・キャッシュ整合チェック | `node scripts/check.mjs` |
 | キャッシュバージョン一括同期 | `node scripts/bump-version.mjs` |
 | メロディの実音WAV生成 | `node scripts/render-melody-wav.mjs <id>`（または `--offsets=...`） |

@@ -144,7 +144,7 @@
     btn.className = "song-card";
     btn.id = `btn-song-${song.id}`;
     btn.type = "button";
-    btn.setAttribute("aria-label", song.ariaLabel);
+    btn.setAttribute("aria-label", song.ariaLabel || song.title);
     btn.innerHTML = song.cardSvg;
     const label = document.createElement("div");
     label.className = "song-card-label";
@@ -426,7 +426,7 @@
       showStage("free");
       return;
     }
-    const hasPreset = (song) => Object.prototype.hasOwnProperty.call(song.previewPresets, pv);
+    const hasPreset = (song) => Boolean(song.previewPresets && Object.prototype.hasOwnProperty.call(song.previewPresets, pv));
     const song = SONGS.find(hasPreset);
     if (!song) {
       // 未知の値は従来どおり、先頭の曲の初期状態を表示する

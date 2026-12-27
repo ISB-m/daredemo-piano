@@ -58,6 +58,7 @@ export function loadSongs() {
     Audio: stub(), Image: stub(),
     setTimeout: () => 0, setInterval: () => 0, clearTimeout() {}, clearInterval() {},
     requestAnimationFrame: () => 0, cancelAnimationFrame() {},
+    performance: { now: () => 0 },
   };
   sandbox.window = sandbox.self = sandbox;
   sandbox.registerPianoSong = register;

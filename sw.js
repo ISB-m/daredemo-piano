@@ -1,7 +1,7 @@
 const CACHE_NAME = "daredemo-piano-v13";
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const BRIGHT_SAMPLES = [];
-for (let midi = 59; midi <= 96; midi++) {
+for (let midi = 52; midi <= 100; midi++) {
   const oct = Math.floor(midi / 12) - 1;
   BRIGHT_SAMPLES.push(`./samples_bright/${NAMES[midi % 12]}${oct}.mp3`);
 }
