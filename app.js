@@ -47,30 +47,30 @@
     4, 4, 4, 4, 4, 6, 8, 6, 8, 16
   ];
 
-  // ==================== 曲データ③：さんぽ（となりのトトロ・ハ長調・1番フル全65音） ====================
+  // ==================== 曲データ③：さんぽ（となりのトトロ・ハ長調・1番フル全64音） ====================
   // C=0, D=2, E=4, F=5, G=7, G#=8, A=9, B=11, C↑=12, D↑=14
   const SANPO_OFFSETS = [
-    // あるこう あるこう (6)
+    // あるこう あるこう (6)：あ・る・こう・あ・る・こう
     4, 7, 12, 7, 9, 7,
-    // わたしは げんき (7)
+    // わたしは げんき (7)：わ・た・し・は・げ・ん・き
     0, 4, 7, 12, 11, 9, 7,
-    // あるくの だいすき (8)
-    9, 9, 9, 9, 12, 11, 9, 7,
-    // どんどん いこう (7)
+    // あるくの だいすき (8)：あ・る・く・の・だ・い・す・き
+    9, 9, 9, 9, 12, 5, 9, 7,
+    // どんどん ゆこう (7)：ど・ん・ど・ん・ゆ・こ・う
     9, 7, 9, 7, 2, 4, 0,
-    // さかみち (4)
+    // さかみち (4)：さ・か・み・ち
     8, 8, 8, 8,
-    // とんねる (4)
-    7, 7, 7, 7,
-    // くさっぱら (4)
+    // とんねる (3)：とん・ね・る
+    7, 7, 7,
+    // くさっぱら (4)：く・さっ・ぱ・ら
     5, 5, 2, 4,
-    // いっぽんばしに (5)
-    12, 12, 11, 7, 9,
-    // でこぼこじゃりみち (8)
+    // いっぽんばしに (5)：いっ・ぽん・ば・し・に
+    4, 12, 11, 7, 9,
+    // でこぼこじゃりみち (8)：で・こ・ぼ・こ・じゃ・り・み・ち
     9, 11, 12, 14, 12, 11, 9, 7,
-    // くものすくぐって (7)
+    // くものすくぐって (7)：く・も・の・す・く・ぐっ・て
     12, 11, 12, 7, 4, 12, 11,
-    // くだりみち (5)
+    // くだりみち (5)：く・だ・り・み・ち
     7, 7, 9, 11, 12
   ];
 
@@ -228,6 +228,7 @@
 
   // マルチタッチ＆なぞり弾き管理（pointerId -> 現在押している鍵要素）
   const activePointers = new Map();
+  let lastSongPressAt = 0;
 
   // ==================== 60fps 物理＆放物線アニメーション状態（1280ワイド引き構図対応） ====================
   const anim = {
@@ -742,8 +743,8 @@
       sanpoAnim.targetRotMid = -sway * 1.25;
       sanpoAnim.targetRotSm = sway * 1.4;
 
-      // 盛り上がり（「いっぽんばし〜」やラスト）は大トトロがニカッ笑顔！
-      setTotoroHappy(step >= 40 || (step >= 13 && step <= 20));
+      // 盛り上がり（「あるくのだいすき」「いっぽんばし〜」やラスト）は大トトロがニカッ笑顔！
+      setTotoroHappy(step >= 40 || (step >= 14 && step <= 21));
 
       if (!immediate) {
         if (sanpoAnim.jBig > -34) sanpoAnim.vBig = Math.min(sanpoAnim.vBig, -210);
@@ -1788,8 +1789,23 @@
 
   function pressKey(keyEl) {
     if (!keyEl) return;
+    if (currentMode === "free") {
+      const semi = parseInt(keyEl.dataset.midi, 10) - 60; // 0..12
+      window.pianoAudio.playPiano(getBaseC() + semi);
+      setKeyLit(keyEl, true);
+      return;
+    }
+    if (inFinale) return;
+
+    // 曲モード：複数指の同時押しや黒鍵→白鍵の微小滑りによる「1拍2音進み」を防止（50ms）
+    const now = performance.now();
+    if (now - lastSongPressAt < 50) {
+      setKeyLit(keyEl, true);
+      return;
+    }
+    lastSongPressAt = now;
+
     if (currentMode === "donguri") {
-      if (inFinale) return;
       const midi = getBaseC() + DONGURI_OFFSETS[noteStep];
       window.pianoAudio.playPiano(midi);
       setKeyLit(keyEl, true);
@@ -1797,7 +1813,6 @@
       if (noteStep >= DONGURI_OFFSETS.length) triggerFinale(keyEl);
       else updateDonguriStage(noteStep, false);
     } else if (currentMode === "pompom") {
-      if (inFinale) return;
       const midi = getBaseC() + POMPOM_OFFSETS[noteStep];
       window.pianoAudio.playPiano(midi);
       setKeyLit(keyEl, true);
@@ -1805,7 +1820,6 @@
       if (noteStep >= POMPOM_OFFSETS.length) triggerFinale(keyEl);
       else updatePompomStage(noteStep, false);
     } else if (currentMode === "sanpo") {
-      if (inFinale) return;
       const midi = getBaseC() + SANPO_OFFSETS[noteStep];
       window.pianoAudio.playPiano(midi);
       setKeyLit(keyEl, true);
@@ -1813,17 +1827,12 @@
       if (noteStep >= SANPO_OFFSETS.length) triggerFinale(keyEl);
       else updateSanpoStage(noteStep, false);
     } else if (currentMode === "birthday") {
-      if (inFinale) return;
       const midi = getBaseC() + BIRTHDAY_OFFSETS[noteStep];
       window.pianoAudio.playPiano(midi);
       setKeyLit(keyEl, true);
       noteStep++;
       if (noteStep >= BIRTHDAY_OFFSETS.length) triggerFinale(keyEl);
       else updateBirthdayStage(noteStep, false);
-    } else if (currentMode === "free") {
-      const semi = parseInt(keyEl.dataset.midi, 10) - 60; // 0..12
-      window.pianoAudio.playPiano(getBaseC() + semi);
-      setKeyLit(keyEl, true);
     }
   }
 
@@ -1850,11 +1859,11 @@
     e.preventDefault();
     const keyEl = keyFromPoint(e.clientX, e.clientY);
     const prev = activePointers.get(e.pointerId);
-    if (keyEl !== prev) {
-      activePointers.set(e.pointerId, keyEl);
-      if (prev) setKeyLit(prev, false);
-      if (keyEl) pressKey(keyEl);
-    }
+    // 鍵盤間の2px隙間(null)を跨いだだけで同じ鍵が再発火しないよう、null時は直前の鍵を保持
+    if (!keyEl || keyEl === prev) return;
+    activePointers.set(e.pointerId, keyEl);
+    if (prev) setKeyLit(prev, false);
+    pressKey(keyEl);
   });
 
   const releasePointer = (e) => {
