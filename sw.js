@@ -1,4 +1,4 @@
-const CACHE_NAME = "daredemo-piano-v9";
+const CACHE_NAME = "daredemo-piano-v10";
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const BRIGHT_SAMPLES = [];
 for (let midi = 59; midi <= 96; midi++) {
@@ -9,9 +9,9 @@ for (let midi = 59; midi <= 96; midi++) {
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=8",
-  "./audio.js?v=8",
-  "./app.js?v=8",
+  "./style.css?v=9",
+  "./audio.js?v=9",
+  "./app.js?v=9",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
