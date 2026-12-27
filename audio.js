@@ -1,4 +1,4 @@
-// 本物の生録音サウンドエンジン（FluidR3_GM Bright Acoustic Piano 全37鍵 + Wikimedia実録音SE/拍手 + 本物グロッケン）
+// 本物の生録音サウンドエンジン（FluidR3_GM Bright Acoustic Piano E3〜C7 全45鍵 + Wikimedia実録音SE/拍手 + 本物グロッケン）
 class PianoAudio {
   constructor() {
     this.ctx = null;
@@ -8,10 +8,10 @@ class PianoAudio {
     this.sfxBuffers = new Map();   // key -> AudioBuffer
     this.loadingPromise = null;
 
-    // B3 (MIDI 59) 〜 C7 (MIDI 96) 全38半音の個別収録サンプル（ピッチ伸縮劣化ゼロ！）
+    // E3 (MIDI 52) 〜 C7 (MIDI 96) 全45鍵の個別収録サンプル（ピッチ伸縮劣化ゼロ！）
     const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
     this.pianoDefs = [];
-    for (let midi = 59; midi <= 96; midi++) {
+    for (let midi = 52; midi <= 96; midi++) {
       const oct = Math.floor(midi / 12) - 1;
       const name = `${NAMES[midi % 12]}${oct}`;
       this.pianoDefs.push({ midi, file: `./samples_bright/${name}.mp3` });
@@ -139,7 +139,7 @@ class PianoAudio {
     return true;
   }
 
-  // 本物の明るく響くグランドピアノ（FluidR3 Bright Acoustic Piano 全37鍵個別サンプル）
+  // 本物の明るく響くグランドピアノ（FluidR3 Bright Acoustic Piano E3〜C7 全45鍵個別サンプル）
   playPiano(midi, velocity = 0.95) {
     this.ensureContext();
     const ctx = this.ctx;

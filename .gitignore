@@ -1,2 +1,6 @@
 samples/
 .DS_Store
+tmp_uploads/
+tmp_previews/
+*.mp4
+*.mov
