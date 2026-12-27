@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#8be2ff"/>
+      <stop offset="100%" stop-color="#3ca4f5"/>
+    </radialGradient>
+    <radialGradient id="nut" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#9c4e20"/>
+      <stop offset="60%" stop-color="#763512"/>
+      <stop offset="100%" stop-color="#4e1f08"/>
+    </radialGradient>
+    <linearGradient id="hat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d4b57e"/>
+      <stop offset="100%" stop-color="#9e7a43"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Sunburst rays -->
+  <g fill="#ffffff" opacity="0.18">
+    <polygon points="256,220 140,0 210,0"/>
+    <polygon points="256,220 302,0 372,0"/>
+    <polygon points="256,220 512,90 512,165"/>
+    <polygon points="256,220 0,90 0,165"/>
+  </g>
+  <!-- Cute musical notes -->
+  <text x="64" y="130" font-size="68" fill="#ff73b1" stroke="#fff" stroke-width="4">♪</text>
+  <text x="392" y="138" font-size="72" fill="#ffd43b" stroke="#fff" stroke-width="4">♫</text>
+  <!-- Glossy acorn mascot -->
+  <g transform="translate(256, 224) scale(2.45)">
+    <path d="M-40,-8 C-44,30 -20,52 0,55 C20,52 44,30 40,-8 Z" fill="url(#nut)"/>
+    <path d="M-4,53 L0,60 L4,53 Z" fill="#5a260c"/>
+    <path d="M31,4 C33,22 29,34 21,42" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.7"/>
+    <path d="M-43,-8 C-42,-52 42,-52 43,-8 C43,2 -43,2 -43,-8 Z" fill="url(#hat)"/>
+    <g stroke="#856333" stroke-width="3.2" stroke-linecap="round" fill="none" opacity="0.72">
+      <path d="M-41,-12 Q0,-4 41,-12"/>
+      <path d="M-38,-22 Q0,-14 38,-22"/>
+      <path d="M-32,-31 Q0,-24 32,-31"/>
+      <path d="M-21,-39 Q0,-34 21,-39"/>
+    </g>
+    <path d="M-3,-44 L-2,-56 Q0,-59 2,-56 L3,-44 Z" fill="#8b6533"/>
+    <circle cx="-17" cy="15" r="5.5" fill="#180d07"/>
+    <circle cx="-18.6" cy="13.2" r="1.8" fill="#ffffff"/>
+    <circle cx="17" cy="15" r="5.5" fill="#180d07"/>
+    <circle cx="15.4" cy="13.2" r="1.8" fill="#ffffff"/>
+    <circle cx="-23" cy="27" r="5.4" fill="#ff5470" opacity="0.9"/>
+    <circle cx="23" cy="27" r="5.4" fill="#ff5470" opacity="0.9"/>
+    <path d="M-6,25 Q0,33 6,25" stroke="#180d07" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+  </g>
+  <!-- Colorful rainbow piano keys at bottom -->
+  <g transform="translate(38, 344)">
+    <rect x="-4" y="-4" width="444" height="142" rx="22" fill="#231f20"/>
+    <rect x="4" y="4" width="58" height="126" rx="12" fill="#ff6b8b"/>
+    <rect x="66" y="4" width="58" height="126" rx="12" fill="#ffa94d"/>
+    <rect x="128" y="4" width="58" height="126" rx="12" fill="#ffe066"/>
+    <rect x="190" y="4" width="58" height="126" rx="12" fill="#69db7c"/>
+    <rect x="252" y="4" width="58" height="126" rx="12" fill="#4dabf7"/>
+    <rect x="314" y="4" width="58" height="126" rx="12" fill="#b197fc"/>
+    <rect x="376" y="4" width="58" height="126" rx="12" fill="#f783ac"/>
+    <!-- Black keys -->
+    <rect x="44" y="4" width="36" height="72" rx="8" fill="#1f1f24"/>
+    <rect x="106" y="4" width="36" height="72" rx="8" fill="#1f1f24"/>
+    <rect x="230" y="4" width="36" height="72" rx="8" fill="#1f1f24"/>
+    <rect x="292" y="4" width="36" height="72" rx="8" fill="#1f1f24"/>
+    <rect x="354" y="4" width="36" height="72" rx="8" fill="#1f1f24"/>
+  </g>
+</svg>

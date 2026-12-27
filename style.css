@@ -1,0 +1,538 @@
+:root {
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0d224c;
+  font-family: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", -apple-system, BlinkMacSystemFont, sans-serif;
+  touch-action: none;
+}
+
+.screen {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+.screen.active {
+  display: flex;
+}
+
+/* ==================== 縦持ち案内 ==================== */
+#rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: linear-gradient(180deg, #1b3b7a 0%, #2c65b8 100%);
+  color: #fff;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px;
+  gap: 18px;
+}
+#rotate-overlay .phone-icon {
+  font-size: 56px;
+  animation: tiltPhone 1.8s ease-in-out infinite;
+}
+#rotate-overlay h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+#rotate-overlay p {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.85;
+  line-height: 1.6;
+}
+@keyframes tiltPhone {
+  0%, 100% { transform: rotate(0deg); }
+  45%, 65% { transform: rotate(-90deg); }
+}
+
+@media (orientation: portrait) {
+  #rotate-overlay {
+    display: flex;
+  }
+}
+
+/* ==================== ホーム（選曲）画面 ==================== */
+#home-screen {
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255,255,255,0.16) 0 2px, transparent 3px),
+    radial-gradient(circle at 42% 12%, rgba(255,255,255,0.22) 0 1.8px, transparent 3px),
+    radial-gradient(circle at 75% 22%, rgba(255,255,255,0.2) 0 2px, transparent 3px),
+    radial-gradient(circle at 88% 14%, rgba(255,255,255,0.15) 0 1.5px, transparent 3px),
+    linear-gradient(180deg, #0d2b66 0%, #1d57ad 55%, #b5defa 55%, #eef8ff 100%);
+  padding: max(14px, var(--safe-top)) max(22px, var(--safe-right)) max(12px, var(--safe-bottom)) max(22px, var(--safe-left));
+}
+
+.home-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.octave-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 4px 6px;
+  border-radius: 999px;
+}
+.octave-picker-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.92);
+  padding: 0 6px;
+}
+.oct-btn {
+  border: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.9);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.oct-btn.active {
+  background: #ffffff;
+  color: #1d4b96;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.app-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #2c4373;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 15px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+}
+
+.no-ad-badge {
+  background: #22c55e;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.song-grid {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 10px 4px;
+  overflow-x: auto;
+}
+
+.song-card {
+  position: relative;
+  width: 280px;
+  height: 126px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  border: 4px solid #ffffff;
+  box-shadow: 0 6px 18px rgba(10, 30, 70, 0.35);
+  overflow: hidden;
+  cursor: pointer;
+  background: #fff;
+  transition: transform 0.12s ease;
+  padding: 0;
+}
+.song-card:active {
+  transform: scale(0.96);
+}
+.song-card svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.song-card-label {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.92);
+  color: #2b2118;
+  font-weight: 800;
+  font-size: 16px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+}
+.song-card.coming-soon {
+  opacity: 0.62;
+  cursor: default;
+  border-style: dashed;
+}
+
+.home-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-top: 6px;
+}
+
+.home-hint {
+  font-size: 12px;
+  color: #36527a;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.free-piano-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 3px solid #d5e6f7;
+  border-radius: 14px;
+  padding: 7px 14px 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.16);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.free-piano-btn:active {
+  transform: scale(0.95);
+}
+.mini-keys {
+  width: 96px;
+  height: 36px;
+  display: flex;
+  position: relative;
+  background: #222;
+  border-radius: 4px;
+  padding: 1px;
+  gap: 1px;
+}
+.mini-keys .mw {
+  flex: 1;
+  background: #fff;
+  border-radius: 0 0 3px 3px;
+}
+.mini-keys .mb {
+  position: absolute;
+  top: 1px;
+  width: 8%;
+  height: 58%;
+  background: #222;
+  border-radius: 0 0 2px 2px;
+}
+.free-piano-btn span {
+  font-size: 12px;
+  font-weight: 800;
+  color: #2a3444;
+}
+
+/* ==================== プレイ画面共通 ==================== */
+#play-screen {
+  flex-direction: column;
+  position: fixed;
+  inset: 0;
+  background: #87522f;
+}
+#play-screen.mode-free {
+  background: #ffffff;
+}
+#play-screen.mode-pompom {
+  background: #6d3a1c;
+}
+
+/* 左上の丸いピンク・ホームボタン（画面高さに連動してちょうどいい引きサイズ） */
+.home-fab {
+  position: absolute;
+  top: max(10px, var(--safe-top));
+  left: max(16px, var(--safe-left));
+  width: clamp(36px, 11vh, 46px);
+  height: clamp(36px, 11vh, 46px);
+  border-radius: 50%;
+  background: #ff9ee0;
+  border: 3px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease;
+}
+.home-fab svg {
+  width: 56%;
+  height: 56%;
+}
+.home-fab:active {
+  transform: scale(0.92);
+}
+
+/* 上部シーンエリア（meetでズーム拡大ゼロの引き構図＋シームレス背景） */
+.stage-wrap {
+  position: relative;
+  width: 100%;
+  height: 43%;
+  overflow: hidden;
+  z-index: 5;
+  background: linear-gradient(180deg, #87ceff 0%, #c4e9ff 48%, #e8f6ff 66%, #a1673e 68%, #965d37 100%);
+}
+#play-screen.mode-free .stage-wrap {
+  height: 36%;
+  background: linear-gradient(180deg, #0b84ff 0%, #4dbdff 65%, #ffffff 92%);
+}
+#play-screen.mode-pompom .stage-wrap {
+  height: 43%;
+  background: linear-gradient(180deg, #f8bc22 0%, #ffcf40 78%, #6d3a1c 80%, #5c2e14 100%);
+}
+
+.stage-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* どんぐり・どじょう・プリン・マフィンは60fps物理エンジンで制御 */
+#acorn-root, #dojo-root, .tree-hit, #purin-root, #muffin-root {
+  cursor: pointer;
+}
+
+/* ポムポムビート背景のふんわり紙吹雪浮遊アニメ */
+@keyframes pomFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-9px) rotate(12deg); }
+}
+.pom-confetti {
+  animation: pomFloat var(--dur, 3.2s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* ポムポムビート：ビート波紋の広がり */
+@keyframes beatRing {
+  0% { transform: scale(0.35); opacity: 0.72; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+.beat-ring-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: beatRing 0.45s ease-out forwards;
+}
+
+/* 常時風に舞う背景の小落ち葉 */
+@keyframes windDrift {
+  0%   { transform: translate(0px, 0px) rotate(0deg); opacity: 0; }
+  12%  { opacity: 0.85; }
+  85%  { opacity: 0.8; }
+  100% { transform: translate(-260px, 195px) rotate(-210deg); opacity: 0; }
+}
+.ambient-leaf {
+  animation: windDrift var(--dur, 7s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+/* どんぐりタップ時の赤面オーバーレイ */
+#acorn-red-tint {
+  opacity: 0;
+  transition: opacity 0.08s ease;
+  pointer-events: none;
+}
+#acorn-root.is-shy #acorn-red-tint {
+  opacity: 0.58;
+}
+
+@keyframes leafFlutter {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx, 30px), var(--dy, 120px)) rotate(var(--rot, 140deg)); opacity: 0; }
+}
+
+/* ==================== 下部ピアノエリア（上端丸アーチ枠・本家そのまま） ==================== */
+.piano-shell {
+  position: relative;
+  width: 100%;
+  height: 57%;
+  z-index: 10;
+  /* 茶色の土がシームレスに繋がり、左右に本家と同じ余白を残して丸アーチにくり抜く */
+  background: linear-gradient(180deg, #98603a 0%, #7d4a28 50%, #4e2b14 100%);
+  padding: 0 max(52px, calc(var(--safe-right) + 34px)) 0 max(52px, calc(var(--safe-left) + 34px));
+  display: flex;
+}
+#play-screen.mode-free .piano-shell {
+  height: 64%;
+  background: #ffffff;
+  padding: 0 max(28px, var(--safe-right)) 0 max(28px, var(--safe-left));
+}
+#play-screen.mode-pompom .piano-shell {
+  height: 57%;
+  background: linear-gradient(180deg, #723d1e 0%, #5a2c12 52%, #3d1c0a 100%);
+}
+
+.piano-arch {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: min(115px, 28vh) min(115px, 28vh) 0 0;
+  overflow: hidden;
+  background: #1b1714;
+  box-shadow:
+    inset 0 8px 18px rgba(0, 0, 0, 0.45),
+    0 -2px 0 rgba(70, 38, 18, 0.6);
+  display: flex;
+}
+#play-screen.mode-free .piano-arch {
+  border-radius: 95px 95px 0 0;
+  box-shadow:
+    inset 0 6px 14px rgba(0, 0, 0, 0.32),
+    0 0 0 2px #d8e0ea;
+}
+
+.white-keys {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  gap: 2px;
+  background: #23201e;
+}
+
+.key-white {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  background: linear-gradient(180deg, #d7d7d7 0%, #f5f5f5 7%, #ffffff 22%, #f4f4f4 90%, #dcdcdc 100%);
+  box-shadow: inset 0 -6px 10px rgba(0, 0, 0, 0.1), inset 2px 0 3px rgba(255,255,255,0.8);
+  transition: filter 0.05s;
+}
+.key-white.lit {
+  background: var(--lit-grad);
+  box-shadow: inset 0 5px 14px rgba(0, 0, 0, 0.22), 0 0 18px var(--lit-glow);
+}
+
+.black-keys {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.key-black {
+  pointer-events: auto;
+  position: absolute;
+  top: 0;
+  width: 7.4%;
+  height: 58%;
+  z-index: 6;
+  border-radius: 0 0 8px 8px;
+  background: linear-gradient(180deg, #3c3c3c 0%, #1d1d1d 14%, #111111 82%, #292929 100%);
+  box-shadow:
+    0 7px 10px rgba(0, 0, 0, 0.52),
+    inset 2px 0 2px rgba(255, 255, 255, 0.16),
+    inset -2px 0 2px rgba(0, 0, 0, 0.55),
+    inset 0 -9px 6px rgba(255, 255, 255, 0.14);
+}
+/* 本家の黒鍵の上部ツヤ＆底面台形ハイライト */
+.key-black::before {
+  content: "";
+  position: absolute;
+  top: 4%;
+  left: 16%;
+  right: 16%;
+  height: 76%;
+  border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.03) 45%, rgba(0,0,0,0.2) 100%);
+  pointer-events: none;
+}
+.key-black::after {
+  content: "";
+  position: absolute;
+  bottom: 4px;
+  left: 12%;
+  right: 12%;
+  height: 11px;
+  border-radius: 2px 2px 5px 5px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0.35) 100%);
+  pointer-events: none;
+}
+.key-black.lit {
+  background: var(--lit-grad);
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.45),
+    0 0 18px var(--lit-glow),
+    inset 0 -6px 6px rgba(255, 255, 255, 0.35);
+}
+
+/* 黒鍵の配置（白鍵8鍵 = 各12.5%） */
+.key-black[data-bpos="0"] { left: 8.8%; }
+.key-black[data-bpos="1"] { left: 21.3%; }
+.key-black[data-bpos="2"] { left: 46.3%; }
+.key-black[data-bpos="3"] { left: 58.8%; }
+.key-black[data-bpos="4"] { left: 71.3%; }
+
+/* ==================== フィナーレ暗転＆タップ落ち葉レイヤー ==================== */
+#finale-dim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 22, 34, 0.56);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 25;
+  transition: opacity 0.45s ease;
+}
+#finale-dim.active {
+  opacity: 1;
+}
+
+#fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.falling-leaf {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+  filter: drop-shadow(0 6px 10px rgba(0,0,0,0.32));
+}
+
+.leaf-particle {
+  position: absolute;
+  pointer-events: none;
+  will-change: transform, opacity;
+}

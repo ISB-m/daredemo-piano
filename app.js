@@ -1,0 +1,1487 @@
+(() => {
+  "use strict";
+
+  // ==================== 曲データ：どんぐりころころ（C基準の半音オフセット・全41音） ====================
+  // 0=C, 2=D, 4=E, 5=F, 7=G, 9=A, 11=B, 12=高C
+  const DONGURI_OFFSETS = [
+    // どんぐりころころ (7)
+    7, 4, 4, 5, 4, 2, 0,
+    // どんぶりこ (4)
+    7, 4, 4, 2,
+    // おいけにはまって (7)
+    4, 7, 7, 9, 9, 9, 12,
+    // さあたいへん (3)
+    4, 4, 7,
+    // どじょうがでてきて (7)
+    7, 4, 4, 5, 4, 2, 0,
+    // こんにちは (4)
+    7, 4, 4, 2,
+    // ぼっちゃんいっしょに (4)
+    7, 4, 7, 7,
+    // あそびましょう (5)
+    9, 9, 11, 11, 12
+  ];
+
+  // ==================== 曲データ②：プリンとマフィンのポムポムビート☆ フルサビ（原曲キー Eメジャー・全79音） ====================
+  // 基準Cからの半音オフセット：B↓=-1, C#=1, E=4, F#=6, G#=8, A=9, B=11, E↑=16
+  const POMPOM_OFFSETS = [
+    // チャームポイントはー (8)
+    4, 6, 8, 9, 11, 9, 8, 6,
+    // おしりのしるしー (7)
+    8, 4, 4, -1, 4, 8, 8,
+    // みぎにひだりに いっしょに bounce! ポムポムしよ？ (10)
+    4, 6, 8, 9, 11, 9, 8, 8, 8, 4,
+    // ① ポッ・ポッ・ポ ポムポム (7)
+    4, 4, 4, 6, 8, 6, 8,
+    // ② ポッ・ポッ・ポ ポムポム (7)
+    4, 4, 4, 1, -1, 1, -1,
+    // ③ ポッ・ポッ・ポ ポムポム (7)
+    4, 4, 4, 6, 8, 6, 8,
+    // ④ ポッ・ポポ・ポポ ポムポム (9)
+    4, 4, 4, 4, 4, 1, -1, 1, -1,
+    // ⑤ ポッ・ポッ・ポ ポムポム (7)
+    4, 4, 4, 6, 8, 6, 8,
+    // ⑥ ポッ・ポッ・ポ ポムポム (7)
+    4, 4, 4, 1, -1, 1, -1,
+    // ⑦ ポッ・ポポ・ポポ ポムポム！(9) + 決め「ぼくプリン！」(1)
+    4, 4, 4, 4, 4, 6, 8, 6, 8, 16
+  ];
+
+  // 本家実測の鍵ごとの固定虹色発光カラー（左→右）
+  const KEY_COLOR_MAP = {
+    w0: { grad: "linear-gradient(180deg, #ff5c5c 0%, #ff8f8f 40%, #ff4545 100%)", glow: "rgba(255,92,92,0.75)" },
+    b0: { grad: "linear-gradient(180deg, #d62888 0%, #ff63b8 40%, #b5186f 100%)", glow: "rgba(214,40,136,0.75)" },
+    w1: { grad: "linear-gradient(180deg, #ffa834 0%, #ffd07a 40%, #ff9514 100%)", glow: "rgba(255,168,52,0.75)" },
+    b1: { grad: "linear-gradient(180deg, #f08000 0%, #ffb042 40%, #d46b00 100%)", glow: "rgba(240,128,0,0.75)" },
+    w2: { grad: "linear-gradient(180deg, #fff04d 0%, #fff99e 40%, #ffe01a 100%)", glow: "rgba(255,235,60,0.75)" },
+    w3: { grad: "linear-gradient(180deg, #72ff66 0%, #b3ffab 40%, #48e63c 100%)", glow: "rgba(114,255,102,0.75)" },
+    b2: { grad: "linear-gradient(180deg, #d8d018 0%, #f5ee62 40%, #b5ad0c 100%)", glow: "rgba(216,208,24,0.75)" },
+    w4: { grad: "linear-gradient(180deg, #44f0ff 0%, #99f8ff 40%, #14d4eb 100%)", glow: "rgba(68,240,255,0.75)" },
+    b3: { grad: "linear-gradient(180deg, #18d040 0%, #62ed80 40%, #0ea830 100%)", glow: "rgba(24,208,64,0.75)" },
+    w5: { grad: "linear-gradient(180deg, #55aaff 0%, #9ecfff 40%, #2e8cff 100%)", glow: "rgba(85,170,255,0.75)" },
+    b4: { grad: "linear-gradient(180deg, #2090ff 0%, #6bb8ff 40%, #0d6edb 100%)", glow: "rgba(32,144,255,0.75)" },
+    w6: { grad: "linear-gradient(180deg, #b26bff 0%, #d5adff 40%, #9542ff 100%)", glow: "rgba(178,107,255,0.75)" },
+    w7: { grad: "linear-gradient(180deg, #ff77c8 0%, #ffb3e0 40%, #ff4eb5 100%)", glow: "rgba(255,119,200,0.75)" }
+  };
+
+  // ==================== DOM 参照 ====================
+  const homeScreen = document.getElementById("home-screen");
+  const playScreen = document.getElementById("play-screen");
+  const sceneDonguri = document.getElementById("scene-donguri");
+  const scenePompom = document.getElementById("scene-pompom");
+  const sceneFree = document.getElementById("scene-free");
+  const pianoBoard = document.getElementById("piano-board");
+  const finaleDim = document.getElementById("finale-dim");
+  const fxLayer = document.getElementById("fx-layer");
+
+  const donguriCamera = document.getElementById("donguri-camera");
+  const acornClipWrap = document.getElementById("acorn-clip-wrap");
+  const acornRoot = document.getElementById("acorn-root");
+  const acornBounce = document.getElementById("acorn-bounce");
+  const acornSpin = document.getElementById("acorn-spin");
+  const acornShadow = document.getElementById("acorn-shadow");
+  const dojoRoot = document.getElementById("dojo-root");
+  const pondGroup = document.getElementById("pond-group");
+
+  // ポムポムビート DOM
+  const pomBeatRings = document.getElementById("pom-beat-rings");
+  const purinRoot = document.getElementById("purin-root");
+  const purinMotion = document.getElementById("purin-motion");
+  const purinShadow = document.getElementById("purin-shadow");
+  const muffinRoot = document.getElementById("muffin-root");
+  const muffinMotion = document.getElementById("muffin-motion");
+  const muffinShadow = document.getElementById("muffin-shadow");
+
+  const purinPoses = {
+    front: document.getElementById("purin-pose-front"),
+    butt: document.getElementById("purin-pose-butt"),
+    happy: document.getElementById("purin-pose-happy")
+  };
+  const muffinPoses = {
+    front: document.getElementById("muffin-pose-front"),
+    butt: document.getElementById("muffin-pose-butt"),
+    happy: document.getElementById("muffin-pose-happy")
+  };
+
+  const acornFaces = {
+    normal: document.getElementById("acorn-face-normal"),
+    dizzy: document.getElementById("acorn-face-dizzy"),
+    happy: document.getElementById("acorn-face-happy"),
+    shy: document.getElementById("acorn-face-shy")
+  };
+  const dojoFaces = {
+    normal: document.getElementById("dojo-face-normal"),
+    happy: document.getElementById("dojo-face-happy")
+  };
+
+  // ==================== オクターブ設定（4=ひくめC4 / 5=ふつうC5 / 6=本家C6） ====================
+  let baseOctave = 4;
+  try {
+    const saved = parseInt(localStorage.getItem("piano_octave") || "4", 10);
+    if (saved === 4 || saved === 5 || saved === 6) baseOctave = saved;
+  } catch (_) {}
+
+  function getBaseC() {
+    // C4=60, C5=72, C6=84
+    return (baseOctave + 1) * 12;
+  }
+
+  function updateOctaveButtons() {
+    document.querySelectorAll(".oct-btn").forEach((btn) => {
+      btn.classList.toggle("active", parseInt(btn.dataset.oct, 10) === baseOctave);
+    });
+  }
+
+  document.querySelectorAll(".oct-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      baseOctave = parseInt(btn.dataset.oct, 10);
+      try { localStorage.setItem("piano_octave", String(baseOctave)); } catch (_) {}
+      updateOctaveButtons();
+      // 試し鳴り（ド・ミ・ソ♪）で違いがすぐ分かる
+      window.pianoAudio.ensureContext();
+      const c = getBaseC();
+      window.pianoAudio.playPiano(c);
+      setTimeout(() => window.pianoAudio.playPiano(c + 4), 110);
+      setTimeout(() => window.pianoAudio.playPiano(c + 7), 220);
+    });
+  });
+  updateOctaveButtons();
+
+  // ==================== アプリ状態 ====================
+  let currentMode = "home"; // "home" | "donguri" | "free"
+  let noteStep = 0;
+  let inFinale = false;
+  let finaleTimers = [];
+  let leafChimeCounter = 0;
+  let shyTimer = null;
+  let savedFaceBeforeShy = "normal";
+  let purinTapTimer = null;
+  let muffinTapTimer = null;
+  let savedPurinPose = "front";
+  let savedMuffinPose = "front";
+  let finaleHeldKey = null;
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  // マルチタッチ＆なぞり弾き管理（pointerId -> 現在押している鍵要素）
+  const activePointers = new Map();
+
+  // ==================== 60fps 物理＆放物線アニメーション状態（1280ワイド引き構図対応） ====================
+  const anim = {
+    targetCamX: -155,
+    targetAx: 1110,
+    targetAy: 186,
+    targetARot: 0,
+    targetDy: 222,
+
+    camX: -155,
+    ax: 1110,
+    ay: 186,
+    aRot: 0,
+    dy: 222,
+
+    // 単発ホップ＆スクワッシュ物理
+    jumpOffset: 0,
+    jumpVel: 0,
+    squash: 0,
+    squashVel: 0,
+    dojoPopOffset: 0,
+    dojoPopVel: 0,
+
+    // 放物線アーク移動（池への逆さまダイブ・どじょうリフティング・右岸への大トス）
+    arcActive: false,
+    arcStartT: 0,
+    arcDur: 420,
+    arcFromX: 0,
+    arcFromY: 0,
+    arcToX: 0,
+    arcToY: 0,
+    arcPeakH: 80,
+
+    acornFace: "normal",
+    dojoFace: "normal",
+    showShadow: true,
+    pondClipped: false,
+    idlePhase: 0,
+    lastFrame: performance.now()
+  };
+
+  function clearAllTapTimers() {
+    if (shyTimer) {
+      clearTimeout(shyTimer);
+      shyTimer = null;
+      acornRoot.classList.remove("is-shy");
+    }
+    if (purinTapTimer) {
+      clearTimeout(purinTapTimer);
+      purinTapTimer = null;
+    }
+    if (muffinTapTimer) {
+      clearTimeout(muffinTapTimer);
+      muffinTapTimer = null;
+    }
+  }
+
+  function setAcornFace(mode) {
+    const safeMode = acornFaces[mode] ? mode : "normal";
+    if (shyTimer && safeMode !== "shy") {
+      savedFaceBeforeShy = safeMode;
+      return;
+    }
+    anim.acornFace = safeMode;
+    for (const k of Object.keys(acornFaces)) {
+      acornFaces[k].style.display = k === safeMode ? "inline" : "none";
+    }
+  }
+
+  function setDojoFace(mode) {
+    const safeMode = dojoFaces[mode] ? mode : "normal";
+    anim.dojoFace = safeMode;
+    for (const k of Object.keys(dojoFaces)) {
+      dojoFaces[k].style.display = k === safeMode ? "inline" : "none";
+    }
+  }
+
+  function setPondClip(enabled) {
+    if (anim.pondClipped === enabled) return;
+    anim.pondClipped = enabled;
+    if (enabled) {
+      acornClipWrap.setAttribute("clip-path", "url(#acornPondClip)");
+    } else {
+      acornClipWrap.removeAttribute("clip-path");
+    }
+  }
+
+  function snapAnimToTarget() {
+    anim.arcActive = false;
+    anim.camX = anim.targetCamX;
+    anim.ax = anim.targetAx;
+    anim.ay = anim.targetAy;
+    anim.aRot = anim.targetARot;
+    anim.dy = anim.targetDy;
+    anim.jumpOffset = 0;
+    anim.jumpVel = 0;
+    anim.squash = 0;
+    anim.squashVel = 0;
+    anim.dojoPopOffset = 0;
+    anim.dojoPopVel = 0;
+    applyStageTransform();
+  }
+
+  function startArcJump(toX, toY, peakH, durationMs, targetRot) {
+    anim.arcActive = true;
+    anim.arcStartT = performance.now();
+    anim.arcDur = durationMs;
+    anim.arcFromX = anim.ax;
+    anim.arcFromY = anim.ay;
+    anim.arcToX = toX;
+    anim.arcToY = toY;
+    anim.arcPeakH = peakH;
+    anim.targetAx = toX;
+    anim.targetAy = toY;
+    anim.targetARot = targetRot;
+    anim.jumpOffset = 0;
+    anim.jumpVel = 0;
+    anim.squashVel = 2.8;
+  }
+
+  function applyStageTransform() {
+    // 途中停止中・待機中でも自然に息づくアイドリング（本家の滑らかさ）
+    let idleWobble = Math.sin(anim.idlePhase * 2.2) * 1.6;
+    let idleBob = 0;
+
+    if (anim.acornFace === "dizzy" && anim.pondClipped) {
+      idleWobble = Math.sin(anim.idlePhase * 4.8) * 6.5;
+      idleBob = Math.sin(anim.idlePhase * 4.0) * 3.8;
+    } else if (noteStep >= 22 && noteStep <= 27 && !anim.arcActive) {
+      // どじょう頭上の空中でふわふわ待機
+      idleBob = Math.sin(anim.idlePhase * 3.6) * 5.0;
+      idleWobble = Math.sin(anim.idlePhase * 3.0) * 4.0;
+    } else if (inFinale) {
+      idleBob = -Math.abs(Math.sin(anim.idlePhase * 4.2)) * 5.5;
+      idleWobble = Math.sin(anim.idlePhase * 4.2) * 3.5;
+    }
+
+    const dojoIdle =
+      anim.dojoFace === "happy"
+        ? Math.sin(anim.idlePhase * 4.2 + 0.5) * 4.0
+        : Math.sin(anim.idlePhase * 2.1) * 2.0;
+
+    const sx = clamp(1 - anim.squash * 0.12, 0.84, 1.18);
+    const sy = clamp(1 + anim.squash * 0.14, 0.84, 1.18);
+
+    // 絶対に画面外（上下・左右）へ消えないように安全クランプ！
+    const safeCamX = clamp(anim.camX, -155, 0);
+    const safeAx = clamp(anim.ax, -safeCamX + 70, -safeCamX + 1210);
+    const safeAy = clamp(anim.ay + anim.jumpOffset + idleBob, 82, 194);
+    const safeDy = clamp(anim.dy + anim.dojoPopOffset + dojoIdle, 142, 226);
+
+    donguriCamera.setAttribute("transform", `translate(${safeCamX.toFixed(2)}, 0)`);
+    acornRoot.setAttribute(
+      "transform",
+      `translate(${safeAx.toFixed(2)}, ${safeAy.toFixed(2)})`
+    );
+    acornBounce.setAttribute("transform", `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`);
+    acornSpin.setAttribute("transform", `rotate(${(anim.aRot + idleWobble).toFixed(2)})`);
+
+    const airHeight = Math.max(0, 186 - safeAy);
+    const shadowScale = Math.max(0.35, 1 - airHeight / 140);
+    acornShadow.style.opacity = anim.showShadow ? (0.35 * shadowScale).toFixed(2) : "0";
+
+    dojoRoot.setAttribute(
+      "transform",
+      `translate(285, ${safeDy.toFixed(2)})`
+    );
+  }
+
+  // ==================== ポムポムビート 60fps ダンス物理状態 ====================
+  const pomAnim = {
+    px: 560, targetPx: 560,
+    py: 162, jumpP: 0, velP: 0,
+    rotP: 0, targetRotP: 0,
+    sqP: 0, sqVelP: 0,
+    mx: 750, targetMx: 750,
+    my: 184, jumpM: 0, velM: 0,
+    rotM: 0, targetRotM: 0,
+    sqM: 0, sqVelM: 0,
+    purinPose: "front",
+    muffinPose: "front",
+    phase: 0
+  };
+
+  function setPurinPose(pose) {
+    const safePose = purinPoses[pose] ? pose : "front";
+    if (purinTapTimer && safePose !== "happy") {
+      savedPurinPose = safePose;
+      return;
+    }
+    pomAnim.purinPose = safePose;
+    for (const k of Object.keys(purinPoses)) {
+      purinPoses[k].style.display = k === safePose ? "inline" : "none";
+    }
+  }
+
+  function setMuffinPose(pose) {
+    const safePose = muffinPoses[pose] ? pose : "front";
+    if (muffinTapTimer && safePose !== "happy") {
+      savedMuffinPose = safePose;
+      return;
+    }
+    pomAnim.muffinPose = safePose;
+    for (const k of Object.keys(muffinPoses)) {
+      muffinPoses[k].style.display = k === safePose ? "inline" : "none";
+    }
+  }
+
+  function snapPomAnim() {
+    pomAnim.px = pomAnim.targetPx;
+    pomAnim.mx = pomAnim.targetMx;
+    pomAnim.rotP = pomAnim.targetRotP;
+    pomAnim.rotM = pomAnim.targetRotM;
+    pomAnim.jumpP = 0; pomAnim.velP = 0;
+    pomAnim.jumpM = 0; pomAnim.velM = 0;
+    pomAnim.sqP = 0; pomAnim.sqVelP = 0;
+    pomAnim.sqM = 0; pomAnim.sqVelM = 0;
+    applyPomTransform();
+  }
+
+  function applyPomTransform() {
+    const idleP = inFinale ? -Math.abs(Math.sin(pomAnim.phase * 5.2)) * 12 : Math.sin(pomAnim.phase * 3.0) * 2.5;
+    const idleM = inFinale ? -Math.abs(Math.sin(pomAnim.phase * 5.2 + 0.5)) * 10 : Math.sin(pomAnim.phase * 3.4 + 0.8) * 2.5;
+    const wP = pomAnim.purinPose === "butt" ? Math.sin(pomAnim.phase * 11) * 9 : Math.sin(pomAnim.phase * 2.6) * 2;
+    const wM = pomAnim.muffinPose === "butt" ? Math.sin(pomAnim.phase * 11 + 0.6) * 10 : Math.sin(pomAnim.phase * 2.8 + 0.5) * 2.5;
+
+    const sxP = clamp(1 - pomAnim.sqP * 0.12, 0.84, 1.18);
+    const syP = clamp(1 + pomAnim.sqP * 0.14, 0.84, 1.18);
+    const sxM = clamp(1 - pomAnim.sqM * 0.12, 0.84, 1.18);
+    const syM = clamp(1 + pomAnim.sqM * 0.14, 0.84, 1.18);
+
+    // 絶対に画面上端・左右端から消えないように厳密クランプ！
+    const safePx = clamp(pomAnim.px, 220, 1060);
+    const safeMx = clamp(pomAnim.mx, 220, 1060);
+    const safeJumpP = clamp(pomAnim.jumpP + idleP, -68, 8);
+    const safeJumpM = clamp(pomAnim.jumpM + idleM, -72, 8);
+
+    const airP = Math.max(0, -safeJumpP);
+    const airM = Math.max(0, -safeJumpM);
+
+    purinRoot.setAttribute("transform", `translate(${safePx.toFixed(1)}, ${pomAnim.py})`);
+    purinMotion.setAttribute(
+      "transform",
+      `translate(0, ${safeJumpP.toFixed(1)}) rotate(${(pomAnim.rotP + wP).toFixed(1)}) scale(${sxP.toFixed(3)}, ${syP.toFixed(3)})`
+    );
+    purinShadow.style.opacity = (0.32 * Math.max(0.35, 1 - airP / 120)).toFixed(2);
+
+    muffinRoot.setAttribute("transform", `translate(${safeMx.toFixed(1)}, ${pomAnim.my})`);
+    muffinMotion.setAttribute(
+      "transform",
+      `translate(0, ${safeJumpM.toFixed(1)}) rotate(${(pomAnim.rotM + wM).toFixed(1)}) scale(${sxM.toFixed(3)}, ${syM.toFixed(3)})`
+    );
+    muffinShadow.style.opacity = (0.3 * Math.max(0.35, 1 - airM / 110)).toFixed(2);
+  }
+
+  function bouncePom(vp, vm) {
+    // 天井付近なら上向き加算を抑え、連打でも画面外へ飛ばず可愛くポヨンポヨン弾む
+    if (pomAnim.jumpP > -38) pomAnim.velP = Math.max(-340, Math.min(pomAnim.velP, vp));
+    if (pomAnim.jumpM > -42) pomAnim.velM = Math.max(-360, Math.min(pomAnim.velM, vm));
+  }
+
+  function spawnBeatRing(cx, cy, color = "#fff6b8") {
+    if (!pomBeatRings) return;
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", cx);
+    c.setAttribute("cy", cy);
+    c.setAttribute("r", "42");
+    c.setAttribute("fill", "none");
+    c.setAttribute("stroke", color);
+    c.setAttribute("stroke-width", "6");
+    c.setAttribute("class", "beat-ring-pop");
+    pomBeatRings.appendChild(c);
+    setTimeout(() => c.remove(), 480);
+  }
+
+  function updatePompomStage(step, immediate = false) {
+    if (step === 0) {
+      pomAnim.targetPx = 560;
+      pomAnim.targetMx = 755;
+      pomAnim.targetRotP = 0;
+      pomAnim.targetRotM = 0;
+      setPurinPose("front");
+      setMuffinPose("front");
+      if (immediate) snapPomAnim();
+      return;
+    }
+
+    if (step <= 8) {
+      // 「チャームポイントはー」：元気よく交互にぷよん弾み！
+      pomAnim.targetPx = 560 + (step % 2 === 0 ? 18 : -18);
+      pomAnim.targetMx = 755 + (step % 2 === 0 ? -16 : 16);
+      pomAnim.targetRotP = step % 2 === 0 ? 8 : -8;
+      pomAnim.targetRotM = step % 2 === 0 ? -10 : 10;
+      setPurinPose("front");
+      setMuffinPose("front");
+      if (!immediate) {
+        bouncePom(-220, -250);
+        pomAnim.sqVelP = 2.2;
+        pomAnim.sqVelM = 2.4;
+      }
+    } else if (step <= 15) {
+      // 「おしりのしるしー！」：2匹そろってクルッとおしりフリフリ（＊マーク見せ）！
+      const sub = step - 8;
+      pomAnim.targetPx = 550 + (sub % 2 === 0 ? 28 : -28);
+      pomAnim.targetMx = 760 + (sub % 2 === 0 ? 24 : -24);
+      pomAnim.targetRotP = sub % 2 === 0 ? 14 : -14;
+      pomAnim.targetRotM = sub % 2 === 0 ? 16 : -16;
+      setPurinPose("butt");
+      setMuffinPose("butt");
+      if (!immediate) {
+        bouncePom(-240, -270);
+        pomAnim.sqVelP = 2.6;
+        pomAnim.sqVelM = 2.6;
+        spawnBeatRing(pomAnim.px, 150, "#fff8cc");
+      }
+    } else if (step <= 25) {
+      // 「みぎに ひだりに いっしょに bounce! ポムポムしよ？」
+      const sub = step - 15; // 1..10
+      if (sub <= 4) {
+        // 右へ大きくステップ！
+        pomAnim.targetPx = 660;
+        pomAnim.targetMx = 845;
+        pomAnim.targetRotP = 14;
+        pomAnim.targetRotM = 16;
+        setPurinPose("front");
+        setMuffinPose("front");
+      } else if (sub <= 7) {
+        // 左へ大きくステップ！
+        pomAnim.targetPx = 450;
+        pomAnim.targetMx = 640;
+        pomAnim.targetRotP = -14;
+        pomAnim.targetRotM = -16;
+        setPurinPose("front");
+        setMuffinPose("front");
+      } else {
+        // bounce! ポムポムしよ？ → 中央で大きくハイジャンプ＆満面スマイル！
+        pomAnim.targetPx = 575;
+        pomAnim.targetMx = 730;
+        pomAnim.targetRotP = 0;
+        pomAnim.targetRotM = 0;
+        setPurinPose("happy");
+        setMuffinPose("happy");
+      }
+      if (!immediate) {
+        const big = sub >= 8;
+        bouncePom(big ? -330 : -230, big ? -350 : -260);
+        pomAnim.sqVelP = big ? 3.2 : 2.2;
+        pomAnim.sqVelM = big ? 3.2 : 2.4;
+        if (big) spawnBeatRing(640, 145, "#ffffff");
+      }
+    } else if (step < POMPOM_OFFSETS.length) {
+      // 後半「ポッポッポ ポムポム」原曲フル7フレーズ：前半はステップ＆おしり、後半は左右クロス＆大盛り上がり！
+      const sub = step - 25; // 0..53
+      const secondHalf = sub >= 30; // ⑤〜⑦フレーズ目はさらにハイテンション！
+      const bar = Math.floor(sub / 7);
+      const beat = sub % 7;
+      const dir = bar % 2 === 0 ? 1 : -1;
+
+      if (!secondHalf) {
+        if (beat < 3) {
+          pomAnim.targetPx = 560 + dir * (beat * 48 - 40);
+          pomAnim.targetMx = 755 + dir * (beat * 44 - 35);
+          pomAnim.targetRotP = beat % 2 === 0 ? 12 : -12;
+          pomAnim.targetRotM = beat % 2 === 0 ? -14 : 14;
+          setPurinPose(bar % 2 === 1 && beat === 2 ? "butt" : "front");
+          setMuffinPose(bar % 2 === 1 && beat === 2 ? "butt" : "front");
+        } else {
+          pomAnim.targetPx = 560 + (beat % 2 === 0 ? 55 : -55);
+          pomAnim.targetMx = 755 + (beat % 2 === 0 ? 50 : -50);
+          pomAnim.targetRotP = beat % 2 === 0 ? 16 : -16;
+          pomAnim.targetRotM = beat % 2 === 0 ? 18 : -18;
+          setPurinPose(beat % 2 === 0 ? "happy" : "butt");
+          setMuffinPose(beat % 2 === 0 ? "happy" : "butt");
+        }
+      } else {
+        // 後半盛り上がり：プリンとマフィンが左右に大きく入れ替わりながら大バウンス＆笑顔！
+        const swap = Math.floor((sub - 30) / 7) % 2 === 1;
+        const baseP = swap ? 720 : 520;
+        const baseM = swap ? 510 : 755;
+        pomAnim.targetPx = baseP + (beat % 2 === 0 ? 45 : -45);
+        pomAnim.targetMx = baseM + (beat % 2 === 0 ? -40 : 40);
+        pomAnim.targetRotP = beat % 2 === 0 ? 18 : -18;
+        pomAnim.targetRotM = beat % 2 === 0 ? -20 : 20;
+        setPurinPose(beat === 2 || beat === 5 ? "butt" : "happy");
+        setMuffinPose(beat === 2 || beat === 5 ? "butt" : "happy");
+      }
+
+      if (!immediate) {
+        const boost = secondHalf ? 1.1 : 1.0;
+        bouncePom((beat >= 3 ? -290 : -230) * boost, (beat >= 3 ? -310 : -250) * boost);
+        pomAnim.sqVelP = 2.8;
+        pomAnim.sqVelM = 3.0;
+        if (beat === 0 || beat === 3 || beat === 5) {
+          const ringColors = ["#ffffff", "#fff4a3", "#ffaad4", "#a5f3fc"];
+          spawnBeatRing(pomAnim.px, 148, ringColors[sub % ringColors.length]);
+        }
+      }
+    } else {
+      // フィナーレ：2匹そろって中央で万歳ニコニコ！
+      pomAnim.targetPx = 570;
+      pomAnim.targetMx = 740;
+      pomAnim.targetRotP = 0;
+      pomAnim.targetRotM = 0;
+      setPurinPose("happy");
+      setMuffinPose("happy");
+      if (!immediate) {
+        pomAnim.velP = -440;
+        pomAnim.velM = -460;
+        spawnBeatRing(640, 145, "#ffffff");
+      }
+    }
+
+    if (immediate) snapPomAnim();
+  }
+
+  function animLoop(now) {
+    const dt = Math.min((now - anim.lastFrame) / 1000, 0.05);
+    anim.lastFrame = now;
+
+    if (currentMode === "donguri") {
+      anim.idlePhase += dt;
+
+      // 高速連打でも追従が途切れず常に現在値から滑らかに補間（60/120fps対応）
+      const camEase = 1 - Math.exp(-5.8 * dt);
+      const posEase = 1 - Math.exp(-11.0 * dt);
+      const rotEase = 1 - Math.exp(-10.5 * dt);
+      const dojoEase = 1 - Math.exp(-10.0 * dt);
+
+      anim.camX += (anim.targetCamX - anim.camX) * camEase;
+      anim.dy += (anim.targetDy - anim.dy) * dojoEase;
+      anim.aRot += (anim.targetARot - anim.aRot) * rotEase;
+
+      if (anim.arcActive) {
+        const p = Math.min((now - anim.arcStartT) / anim.arcDur, 1);
+        const easeX = 1 - Math.pow(1 - p, 2);
+        anim.ax = anim.arcFromX + (anim.arcToX - anim.arcFromX) * easeX;
+        const baseY = anim.arcFromY + (anim.arcToY - anim.arcFromY) * p;
+        anim.ay = baseY - Math.sin(p * Math.PI) * anim.arcPeakH;
+        if (p >= 1) {
+          anim.arcActive = false;
+          anim.ax = anim.arcToX;
+          anim.ay = anim.arcToY;
+          anim.squashVel = -3.6;
+        }
+      } else {
+        anim.ax += (anim.targetAx - anim.ax) * posEase;
+        anim.ay += (anim.targetAy - anim.ay) * posEase;
+      }
+
+      if (anim.jumpOffset < 0 || anim.jumpVel < 0) {
+        anim.jumpVel += 1250 * dt;
+        anim.jumpOffset += anim.jumpVel * dt;
+        // 天井ガード（連打しても上に飛び出さない！）
+        if (anim.jumpOffset < -58) {
+          anim.jumpOffset = -58;
+          if (anim.jumpVel < 0) anim.jumpVel = 0;
+        }
+        if (anim.jumpOffset >= 0) {
+          anim.jumpOffset = 0;
+          anim.jumpVel = 0;
+          anim.squashVel = -3.0;
+        }
+      }
+
+      const dSpring = -135 * anim.dojoPopOffset - 15 * anim.dojoPopVel;
+      anim.dojoPopVel += dSpring * dt;
+      anim.dojoPopOffset += anim.dojoPopVel * dt;
+
+      const sSpring = -160 * anim.squash - 16 * anim.squashVel;
+      anim.squashVel += sSpring * dt;
+      anim.squash += anim.squashVel * dt;
+
+      applyStageTransform();
+    } else if (currentMode === "pompom") {
+      pomAnim.phase += dt;
+      const ease = 1 - Math.exp(-11.5 * dt);
+      pomAnim.px += (pomAnim.targetPx - pomAnim.px) * ease;
+      pomAnim.mx += (pomAnim.targetMx - pomAnim.mx) * ease;
+      pomAnim.rotP += (pomAnim.targetRotP - pomAnim.rotP) * ease;
+      pomAnim.rotM += (pomAnim.targetRotM - pomAnim.rotM) * ease;
+
+      if (pomAnim.jumpP < 0 || pomAnim.velP < 0) {
+        pomAnim.velP += 1550 * dt;
+        pomAnim.jumpP += pomAnim.velP * dt;
+        // 天井ガード（連打しても絶対に画面外に消えない！）
+        if (pomAnim.jumpP < -64) {
+          pomAnim.jumpP = -64;
+          if (pomAnim.velP < 0) pomAnim.velP = 0;
+        }
+        if (pomAnim.jumpP >= 0) {
+          pomAnim.jumpP = 0; pomAnim.velP = 0;
+          pomAnim.sqVelP = -3.2;
+        }
+      }
+      if (pomAnim.jumpM < 0 || pomAnim.velM < 0) {
+        pomAnim.velM += 1650 * dt;
+        pomAnim.jumpM += pomAnim.velM * dt;
+        if (pomAnim.jumpM < -68) {
+          pomAnim.jumpM = -68;
+          if (pomAnim.velM < 0) pomAnim.velM = 0;
+        }
+        if (pomAnim.jumpM >= 0) {
+          pomAnim.jumpM = 0; pomAnim.velM = 0;
+          pomAnim.sqVelM = -3.2;
+        }
+      }
+
+      pomAnim.sqVelP += (-170 * pomAnim.sqP - 16 * pomAnim.sqVelP) * dt;
+      pomAnim.sqP += pomAnim.sqVelP * dt;
+      pomAnim.sqVelM += (-170 * pomAnim.sqM - 16 * pomAnim.sqVelM) * dt;
+      pomAnim.sqM += pomAnim.sqVelM * dt;
+
+      applyPomTransform();
+    }
+
+    requestAnimationFrame(animLoop);
+  }
+  requestAnimationFrame(animLoop);
+
+  // ==================== 画面切り替え ====================
+  function showHome() {
+    clearFinale();
+    clearAllTapTimers();
+    releaseAllKeys();
+    currentMode = "home";
+    playScreen.classList.remove("active", "mode-free", "mode-pompom");
+    homeScreen.classList.add("active");
+  }
+
+  function startDonguri() {
+    window.pianoAudio.ensureContext();
+    window.pianoAudio.playSelectPop();
+    clearFinale();
+    clearAllTapTimers();
+    releaseAllKeys();
+    currentMode = "donguri";
+    noteStep = 0;
+    homeScreen.classList.remove("active");
+    playScreen.classList.remove("mode-free", "mode-pompom");
+    playScreen.classList.add("active");
+    sceneDonguri.style.display = "block";
+    scenePompom.style.display = "none";
+    sceneFree.style.display = "none";
+    updateDonguriStage(0, true);
+  }
+
+  function startPompom() {
+    window.pianoAudio.ensureContext();
+    window.pianoAudio.playSelectPop();
+    clearFinale();
+    clearAllTapTimers();
+    releaseAllKeys();
+    currentMode = "pompom";
+    noteStep = 0;
+    homeScreen.classList.remove("active");
+    playScreen.classList.remove("mode-free");
+    playScreen.classList.add("active", "mode-pompom");
+    sceneDonguri.style.display = "none";
+    scenePompom.style.display = "block";
+    sceneFree.style.display = "none";
+    updatePompomStage(0, true);
+  }
+
+  function startFreePiano() {
+    window.pianoAudio.ensureContext();
+    window.pianoAudio.playSelectPop();
+    clearFinale();
+    clearAllTapTimers();
+    releaseAllKeys();
+    currentMode = "free";
+    homeScreen.classList.remove("active");
+    playScreen.classList.remove("mode-pompom");
+    playScreen.classList.add("active", "mode-free");
+    sceneDonguri.style.display = "none";
+    scenePompom.style.display = "none";
+    sceneFree.style.display = "block";
+  }
+
+  document.getElementById("btn-song-donguri").addEventListener("click", startDonguri);
+  document.getElementById("btn-song-pompom").addEventListener("click", startPompom);
+  document.getElementById("btn-free-piano").addEventListener("click", startFreePiano);
+  document.getElementById("btn-back-home").addEventListener("click", () => {
+    window.pianoAudio.playSelectPop();
+    showHome();
+  });
+
+  // ==================== 本家完全振り付け（1280ワイド引き構図版） ====================
+  function updateDonguriStage(step, immediate = false) {
+    if (step === 0) {
+      // 待機：右の森でニコニコ＆どじょうは左端の池から半顔ひょっこり
+      anim.targetCamX = -155;
+      anim.targetAx = 1110;
+      anim.targetAy = 186;
+      anim.targetARot = 0;
+      anim.targetDy = 222;
+      anim.showShadow = true;
+      setPondClip(false);
+      setAcornFace("normal");
+      setDojoFace("normal");
+      if (immediate) snapAnimToTarget();
+      return;
+    }
+
+    if (step <= 9) {
+      // 「どんぐりころころ」：動き出しからグルグル目(@@)+おちょぼ口、小ホップ＆反時計回り30°ずつ転がり！
+      const p = step / 9;
+      anim.targetCamX = -155 * Math.min(1, p * 1.08);
+      anim.targetAx = 1110 - (1110 - 510) * p;
+      anim.targetAy = 186;
+      anim.targetARot = -step * 32;
+      anim.targetDy = 222;
+      anim.showShadow = true;
+      setPondClip(false);
+      setAcornFace("dizzy");
+      setDojoFace("normal");
+      if (!immediate) {
+        anim.jumpVel = -245;
+        anim.squashVel = 2.0;
+      }
+    } else if (step === 10 || step === 11) {
+      // 「どんぶりこ！」：放物線ジャンプして池へボチャン！（顔が切れたり逆さまにならない本家スタイル）
+      anim.targetCamX = 0;
+      anim.targetDy = 216;
+      anim.showShadow = false;
+      setPondClip(false);
+      setAcornFace("dizzy");
+      setDojoFace("normal");
+      if (step === 10) {
+        if (immediate) {
+          anim.targetAx = 415;
+          anim.targetAy = 116;
+          anim.targetARot = -340;
+          snapAnimToTarget();
+        } else {
+          startArcJump(415, 116, 46, 280, -340);
+        }
+      } else {
+        if (immediate) {
+          anim.targetAx = 315;
+          anim.targetAy = 160;
+          anim.targetARot = -384;
+          snapAnimToTarget();
+        } else {
+          startArcJump(315, 160, 36, 300, -384);
+        }
+      }
+    } else if (step <= 21) {
+      // 「おいけにはまって さあたいへん」：池の上でぐるぐる目のままぷかぷか揺れてどじょうの隣へ（顔くっきり！）
+      const sub = step - 11;
+      const p = sub / 10;
+      anim.targetCamX = 0;
+      anim.targetAx = 315 - (315 - 295) * p;
+      anim.targetAy = 162 + (sub % 2 === 0 ? 6 : -6);
+      anim.targetARot = -360 + (sub % 2 === 0 ? -22 : 22);
+      anim.targetDy = 214 - p * 10;
+      anim.showShadow = false;
+      setPondClip(false);
+      setAcornFace("dizzy");
+      setDojoFace("normal");
+      if (!immediate) {
+        anim.jumpVel = -100;
+      }
+    } else if (step <= 28) {
+      // 「どじょうがでてきて こんにちは」：どじょうが伸びて頭上でポンポン持ち上げ（画面上端から絶対はみ出ない高さ！）
+      const sub = step - 21;
+      const lift = Math.min(sub / 3.2, 1);
+      anim.targetCamX = 0;
+      anim.showShadow = false;
+      setPondClip(false);
+      setAcornFace(sub >= 4 ? "normal" : "dizzy");
+      setDojoFace("normal");
+
+      anim.targetDy = 204 - 52 * lift + (sub % 2 === 0 ? -5 : 4);
+      anim.targetAx = 290 + Math.sin(sub * 1.1) * 10;
+      anim.targetAy = Math.max(92, anim.targetDy - 62 - (sub % 2 === 0 ? 12 : 0));
+      anim.targetARot = -360 + Math.sin(sub * 1.3) * 12;
+      if (!immediate) {
+        anim.jumpVel = -180;
+        anim.dojoPopVel = -150;
+        anim.squashVel = 2.2;
+      }
+    } else if (step <= 32) {
+      // 「ぼっちゃんいっしょに」：クッション受け → 右岸へトス着地（画面内に綺麗に収まる弧！）
+      const sub = step - 28;
+      anim.targetCamX = 0;
+      setPondClip(false);
+      setAcornFace("normal");
+      setDojoFace("normal");
+      if (sub <= 2) {
+        anim.showShadow = false;
+        anim.targetDy = 198;
+        anim.targetAx = 292;
+        anim.targetAy = 136;
+        anim.targetARot = -360;
+        if (!immediate) {
+          anim.squashVel = -3.0;
+          anim.dojoPopVel = 100;
+        }
+      } else if (sub === 3) {
+        anim.showShadow = true;
+        anim.targetDy = 156;
+        if (immediate) {
+          anim.targetAx = 505;
+          anim.targetAy = 186;
+          anim.targetARot = 0;
+          snapAnimToTarget();
+        } else {
+          anim.dojoPopVel = -190;
+          startArcJump(505, 186, 76, 440, 0);
+        }
+      } else {
+        anim.showShadow = true;
+        anim.targetDy = 158;
+        anim.targetAx = 528;
+        anim.targetAy = 186;
+        anim.targetARot = 0;
+        if (!immediate) {
+          anim.jumpVel = -180;
+          anim.squashVel = -2.4;
+        }
+      }
+    } else if (step < DONGURI_OFFSETS.length) {
+      // 「あそびましょう」：陸地のどんぐりと池のどじょうが並んで1音ごとに一緒にピョン！ピョン！
+      const sub = step - 32;
+      anim.targetCamX = 0;
+      anim.targetDy = 156;
+      anim.targetAx = 538;
+      anim.targetAy = 186;
+      anim.targetARot = sub % 2 === 0 ? -10 : 10;
+      anim.showShadow = true;
+      setPondClip(false);
+      setAcornFace("normal");
+      setDojoFace("normal");
+      if (!immediate) {
+        anim.jumpVel = -290;
+        anim.dojoPopVel = -220;
+        anim.squashVel = 2.5;
+      }
+    } else {
+      // フィナーレ：2匹とも「＾ ＾」幸せ閉じ目！
+      anim.targetCamX = 0;
+      anim.targetDy = 158;
+      anim.targetAx = 538;
+      anim.targetAy = 186;
+      anim.targetARot = 0;
+      anim.showShadow = true;
+      setPondClip(false);
+      setAcornFace("happy");
+      setDojoFace("happy");
+    }
+
+    if (immediate) snapAnimToTarget();
+  }
+
+  // ==================== キャラ・池・木の直接タップギミック（本家完全仕様） ====================
+  // どんぐりタップ：0.18秒真っ赤＋＞＜照れ顔＋ぷるん伸縮＋「ポヨンッ！」
+  acornRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playAcornPop();
+    anim.jumpVel = -270;
+    anim.squashVel = 3.2;
+
+    if (!shyTimer) {
+      savedFaceBeforeShy = anim.acornFace;
+    } else {
+      clearTimeout(shyTimer);
+    }
+    acornRoot.classList.add("is-shy");
+    anim.acornFace = "shy";
+    for (const k of Object.keys(acornFaces)) {
+      acornFaces[k].style.display = k === "shy" ? "inline" : "none";
+    }
+    shyTimer = setTimeout(() => {
+      shyTimer = null;
+      acornRoot.classList.remove("is-shy");
+      const back = savedFaceBeforeShy;
+      anim.acornFace = "";
+      setAcornFace(back);
+    }, 220);
+
+    spawnMiniSparkles(e.clientX, e.clientY, "#ffcf40");
+  });
+
+  // 池／どじょうタップ：水中でキュッと小さくボビング＋「ポチャッ・ピチョン♪」
+  const onDojoOrPondTap = (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playDojoPop();
+    anim.dojoPopVel = -300;
+    spawnMiniSparkles(e.clientX, e.clientY, "#6ce0ff");
+  };
+  dojoRoot.addEventListener("pointerdown", onDojoOrPondTap);
+  pondGroup.addEventListener("pointerdown", onDojoOrPondTap);
+
+  document.querySelectorAll(".tree-hit").forEach((tree) => {
+    tree.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      window.pianoAudio.playRustle();
+      for (let i = 0; i < 5; i++) {
+        spawnMiniLeaf(e.clientX + (Math.random() - 0.5) * 65, e.clientY + (Math.random() - 0.5) * 35);
+      }
+    });
+  });
+
+  // プリン・マフィン直接タップギミック（タイマー競合＆回転暴走防止済み）
+  purinRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playAcornPop();
+    pomAnim.velP = -320;
+    pomAnim.sqVelP = 3.2;
+    if (!purinTapTimer) {
+      savedPurinPose = pomAnim.purinPose;
+    } else {
+      clearTimeout(purinTapTimer);
+    }
+    pomAnim.purinPose = "happy";
+    for (const k of Object.keys(purinPoses)) {
+      purinPoses[k].style.display = k === "happy" ? "inline" : "none";
+    }
+    purinTapTimer = setTimeout(() => {
+      purinTapTimer = null;
+      if (!inFinale && currentMode === "pompom") setPurinPose(savedPurinPose);
+    }, 340);
+    spawnBeatRing(pomAnim.px, 148, "#ffffff");
+    spawnMiniSparkles(e.clientX, e.clientY, "#fff176");
+  });
+
+  muffinRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playDojoPop();
+    pomAnim.velM = -340;
+    pomAnim.sqVelM = 3.2;
+    if (!muffinTapTimer) {
+      savedMuffinPose = pomAnim.muffinPose;
+    } else {
+      clearTimeout(muffinTapTimer);
+    }
+    pomAnim.muffinPose = "happy";
+    for (const k of Object.keys(muffinPoses)) {
+      muffinPoses[k].style.display = k === "happy" ? "inline" : "none";
+    }
+    muffinTapTimer = setTimeout(() => {
+      muffinTapTimer = null;
+      if (!inFinale && currentMode === "pompom") setMuffinPose(savedMuffinPose);
+    }, 360);
+    spawnMiniSparkles(e.clientX, e.clientY, "#ff9ec4");
+  });
+
+  // ==================== フィナーレ演出（暗転・曲ごと特大アイテム・暗転裏リセット） ====================
+  function createPomFinaleItemSVG(kind) {
+    if (kind === "pudding") {
+      // ぷるぷるカスタードプリン！
+      return `<svg viewBox="0 0 120 120" width="116" height="116" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="60" cy="96" rx="50" ry="14" fill="#ffffff" stroke="#d49e6a" stroke-width="3"/>
+        <path d="M26,90 L35,34 C37,24 83,24 85,34 L94,90 C94,98 26,98 26,90 Z" fill="#ffe066" stroke="#5c2e14" stroke-width="3.5"/>
+        <path d="M34,42 C35,24 85,24 86,42 C82,48 74,43 68,48 C62,53 54,44 48,49 C42,52 36,47 34,42 Z" fill="#7c3a16" stroke="#5c2e14" stroke-width="3"/>
+        <circle cx="60" cy="22" r="9" fill="#ff4d6d" stroke="#5c2e14" stroke-width="2.5"/>
+        <path d="M60,13 Q66,4 74,7" stroke="#4c9a2a" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (kind === "star") {
+      return `<svg viewBox="0 0 110 110" width="104" height="104" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55,8 L68,38 L100,42 L75,64 L82,96 L55,80 L28,96 L35,64 L10,42 L42,38 Z" fill="#ffe047" stroke="#d97706" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="45" cy="54" r="3.5" fill="#5c2e14"/><circle cx="65" cy="54" r="3.5" fill="#5c2e14"/>
+        <path d="M50,62 Q55,68 60,62" stroke="#5c2e14" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      </svg>`;
+    }
+    // ほねクッキー
+    return `<svg viewBox="0 0 120 80" width="110" height="74" xmlns="http://www.w3.org/2000/svg">
+      <g fill="#f7c873" stroke="#7c471b" stroke-width="3.5">
+        <circle cx="26" cy="26" r="14"/><circle cx="26" cy="54" r="14"/>
+        <circle cx="94" cy="26" r="14"/><circle cx="94" cy="54" r="14"/>
+        <rect x="26" y="26" width="68" height="28" rx="6" stroke="none"/>
+        <line x1="34" y1="26" x2="86" y2="26"/><line x1="34" y1="54" x2="86" y2="54"/>
+      </g>
+    </svg>`;
+  }
+
+  function spawnPomFinaleItem(forceStatic = false, preset = null) {
+    const el = document.createElement("div");
+    el.className = "falling-leaf";
+    const kinds = ["pudding", "star", "pudding", "bone", "star"];
+    const kind = preset ? preset.kind : kinds[Math.floor(Math.random() * kinds.length)];
+    el.innerHTML = createPomFinaleItemSVG(kind);
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scale = preset ? preset.scale : Math.max(0.75, Math.min(1.25, (vh * 0.25) / 115));
+    const startX = preset ? preset.x : vw * 0.14 + Math.random() * (vw * 0.76);
+    const startY = preset ? preset.y : -140;
+    const rotBase = preset ? preset.rot : (Math.random() - 0.5) * 30;
+
+    el.style.left = "0px";
+    el.style.top = "0px";
+    el.style.transform = `translate3d(${startX}px, ${startY}px, 0) rotate(${rotBase}deg) scale(${scale})`;
+    fxLayer.appendChild(el);
+
+    let popped = false;
+    el.addEventListener("pointerdown", (e) => {
+      if (popped) return;
+      popped = true;
+      e.stopPropagation();
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      window.pianoAudio.playLeafChime(leafChimeCounter++);
+      el.remove();
+      const cols = ["#ffe047", "#ff8fab", "#72efdd", "#ffb703", "#ffffff"];
+      for (let i = 0; i < 8; i++) {
+        spawnMiniSparkles(cx + (Math.random() - 0.5) * 30, cy + (Math.random() - 0.5) * 30, cols[i % cols.length]);
+      }
+    });
+
+    if (forceStatic) return;
+
+    const duration = 3100 + Math.random() * 900;
+    const swayAmp = 44 + Math.random() * 44;
+    const swayCycles = 2.0 + Math.random() * 1.0;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const t0 = performance.now();
+
+    function stepAnim(now) {
+      if (popped || !el.isConnected) return;
+      const p = (now - t0) / duration;
+      if (p >= 1) { el.remove(); return; }
+      const phase = p * Math.PI * swayCycles;
+      const x = startX + dir * Math.sin(phase) * swayAmp;
+      const y = startY + (vh + 280) * p;
+      const rot = rotBase + dir * Math.cos(phase) * 28;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
+      requestAnimationFrame(stepAnim);
+    }
+    requestAnimationFrame(stepAnim);
+  }
+  function createBigLeafSVG(colorSet, withNotch = true) {
+    // 葉脈と可愛い丸い虫食い欠け付きの超特大紅葉リーフ
+    const outline = withNotch
+      ? "M58,6 C88,30 104,64 90,94 C82,92 78,99 84,106 C76,120 67,132 58,144 L50,134 C12,86 20,34 58,6 Z"
+      : "M58,6 C92,36 106,82 64,136 L56,148 L48,136 C8,82 22,36 58,6 Z";
+    return `<svg viewBox="0 0 116 156" width="112" height="150" xmlns="http://www.w3.org/2000/svg">
+      <path d="${outline}" fill="${colorSet.main}" stroke="${colorSet.edge}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M58,14 C78,40 88,78 60,128 L56,135 Z" fill="${colorSet.hi}" opacity="0.45"/>
+      <path d="M58,14 Q55,80 56,146" stroke="${colorSet.vein}" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+      <path d="M57,44 L78,28 M56,70 L86,54 M56,96 L80,84 M57,50 L36,34 M56,76 L28,60 M56,102 L32,88" stroke="${colorSet.vein}" stroke-width="2.2" stroke-linecap="round" opacity="0.82"/>
+    </svg>`;
+  }
+
+  const BIG_LEAF_PALETTES = [
+    { main: "#ffb82e", hi: "#ffe680", edge: "#d97706", vein: "#d97706" },
+    { main: "#f25a29", hi: "#ff9e61", edge: "#b82d0d", vein: "#b82d0d" },
+    { main: "#d93226", hi: "#ff725e", edge: "#8f1912", vein: "#8f1912" },
+    { main: "#ff9624", hi: "#ffd46b", edge: "#c45b08", vein: "#c45b08" }
+  ];
+
+  function spawnFallingLeaf(forceStatic = false, preset = null) {
+    const el = document.createElement("div");
+    el.className = "falling-leaf";
+    const pal = BIG_LEAF_PALETTES[Math.floor(Math.random() * BIG_LEAF_PALETTES.length)];
+    el.innerHTML = createBigLeafSVG(pal, Math.random() < 0.7);
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    // 画面高さの約24〜30%サイズの超特大リーフ
+    const targetH = vh * (0.24 + Math.random() * 0.08);
+    const scale = preset ? preset.scale : Math.max(0.75, Math.min(1.35, targetH / 140));
+    const startX = preset ? preset.x : vw * 0.14 + Math.random() * (vw * 0.78);
+    const startY = preset ? preset.y : -150;
+    const rotBase = preset ? preset.rot : (Math.random() - 0.5) * 35;
+
+    el.style.left = "0px";
+    el.style.top = "0px";
+    el.style.transform = `translate3d(${startX}px, ${startY}px, 0) rotate(${rotBase}deg) scale(${scale})`;
+    fxLayer.appendChild(el);
+
+    let popped = false;
+    const popLeaf = (e) => {
+      if (popped) return;
+      popped = true;
+      e.stopPropagation();
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      window.pianoAudio.playLeafChime(leafChimeCounter++);
+      el.remove();
+      // 9枚のカラフル極小ミニ落ち葉が放射状に弾ける！
+      for (let i = 0; i < 9; i++) {
+        spawnMiniLeaf(cx, cy, null);
+      }
+    };
+    el.addEventListener("pointerdown", popLeaf);
+
+    if (forceStatic) return;
+
+    const duration = 3100 + Math.random() * 900;
+    const swayAmp = 48 + Math.random() * 48;
+    const swayCycles = 2.0 + Math.random() * 1.1;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const t0 = performance.now();
+
+    function stepAnim(now) {
+      if (popped || !el.isConnected) return;
+      const p = (now - t0) / duration;
+      if (p >= 1) {
+        el.remove();
+        return;
+      }
+      // 振り子のように ±35° ゆったりスイングしながら優雅に落下
+      const phase = p * Math.PI * swayCycles;
+      const x = startX + dir * Math.sin(phase) * swayAmp - p * 45;
+      const y = startY + (vh + 300) * p;
+      const rot = rotBase + dir * Math.cos(phase) * 36;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
+      requestAnimationFrame(stepAnim);
+    }
+    requestAnimationFrame(stepAnim);
+  }
+
+  function spawnMiniLeaf(x, y, forcedColor = null) {
+    const p = document.createElement("div");
+    p.className = "leaf-particle";
+    const colors = ["#ff4d5a", "#ff7aa2", "#ffd43b", "#ff8c24", "#5cd65c"];
+    const col = forcedColor || colors[Math.floor(Math.random() * colors.length)];
+    const size = 11 + Math.random() * 10;
+    p.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}"><path d="M12,2 C19,7 21,15 12,22 C3,15 5,7 12,2 Z" fill="${col}"/></svg>`;
+    p.style.left = `${x - size / 2}px`;
+    p.style.top = `${y - size / 2}px`;
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 42 + Math.random() * 78;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist + 55;
+    const rot = (Math.random() - 0.5) * 360;
+    p.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+    p.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+    p.style.setProperty("--rot", `${rot.toFixed(0)}deg`);
+    p.style.animation = `leafFlutter ${0.75 + Math.random() * 0.35}s ease-out forwards`;
+    fxLayer.appendChild(p);
+    setTimeout(() => p.remove(), 1150);
+  }
+
+  function spawnMiniSparkles(x, y, color) {
+    for (let i = 0; i < 6; i++) {
+      const s = document.createElement("div");
+      s.className = "leaf-particle";
+      s.textContent = "✦";
+      s.style.color = color;
+      s.style.fontSize = `${14 + Math.random() * 10}px`;
+      s.style.left = `${x}px`;
+      s.style.top = `${y}px`;
+      const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.4;
+      const dist = 28 + Math.random() * 34;
+      s.style.setProperty("--dx", `${(Math.cos(angle) * dist).toFixed(1)}px`);
+      s.style.setProperty("--dy", `${(Math.sin(angle) * dist).toFixed(1)}px`);
+      s.style.setProperty("--rot", "90deg");
+      s.style.animation = "leafFlutter 0.55s ease-out forwards";
+      fxLayer.appendChild(s);
+      setTimeout(() => s.remove(), 600);
+    }
+  }
+
+  function triggerFinale(lastKeyEl) {
+    inFinale = true;
+    leafChimeCounter = 0;
+    finaleHeldKey = lastKeyEl || null;
+    const songMode = currentMode;
+    if (songMode === "donguri") {
+      updateDonguriStage(DONGURI_OFFSETS.length, false);
+    } else if (songMode === "pompom") {
+      updatePompomStage(POMPOM_OFFSETS.length, false);
+    }
+
+    // 最終音の0.25秒後から滑らかに暗転＆拍手スタート（本家タイミング再現）
+    finaleTimers.push(
+      setTimeout(() => {
+        if (!inFinale) return;
+        finaleDim.classList.add("active");
+        window.pianoAudio.playApplause(4.6);
+
+        // 特大アイテムを時間差で8個ゆったり降らせる
+        for (let i = 0; i < 8; i++) {
+          finaleTimers.push(
+            setTimeout(() => {
+              if (!inFinale) return;
+              if (songMode === "pompom") {
+                spawnPomFinaleItem(false);
+              } else {
+                spawnFallingLeaf(false);
+              }
+            }, 220 + i * 440)
+          );
+        }
+      }, 240)
+    );
+
+    // 暗転がまだ濃い瞬間に裏でキャラを初期位置へリセット → 暗転フェードアウト（ワープ感ゼロ！）
+    finaleTimers.push(
+      setTimeout(() => {
+        if (!inFinale) return;
+        noteStep = 0;
+        if (songMode === "donguri") {
+          updateDonguriStage(0, true);
+        } else if (songMode === "pompom") {
+          updatePompomStage(0, true);
+        }
+        if (finaleHeldKey) {
+          finaleHeldKey.classList.remove("lit");
+          finaleHeldKey = null;
+        }
+        finaleDim.classList.remove("active");
+      }, 4850)
+    );
+
+    // フェードアウト完了で次の周回OK
+    finaleTimers.push(
+      setTimeout(() => {
+        clearFinale();
+      }, 5350)
+    );
+  }
+
+  function clearFinale() {
+    inFinale = false;
+    clearAllTapTimers();
+    finaleDim.classList.remove("active");
+    for (const tid of finaleTimers) clearTimeout(tid);
+    finaleTimers = [];
+    if (finaleHeldKey) {
+      finaleHeldKey.classList.remove("lit");
+      finaleHeldKey = null;
+    }
+    fxLayer.innerHTML = "";
+  }
+
+  // ==================== 鍵盤の発光・演奏ロジック（本家準拠：押している間点灯→離すと消灯） ====================
+  function setKeyLit(keyEl, on) {
+    if (!keyEl) return;
+    if (on) {
+      const col = KEY_COLOR_MAP[keyEl.dataset.keyId] || KEY_COLOR_MAP.w0;
+      keyEl.style.setProperty("--lit-grad", col.grad);
+      keyEl.style.setProperty("--lit-glow", col.glow);
+      keyEl.classList.add("lit");
+    } else if (keyEl !== finaleHeldKey) {
+      // 他の指がその鍵を押していなければ即消灯
+      for (const held of activePointers.values()) {
+        if (held === keyEl) return;
+      }
+      keyEl.classList.remove("lit");
+    }
+  }
+
+  function releaseAllKeys() {
+    activePointers.clear();
+    pianoBoard.querySelectorAll(".lit").forEach((el) => {
+      if (el !== finaleHeldKey) el.classList.remove("lit");
+    });
+  }
+
+  function pressKey(keyEl) {
+    if (!keyEl) return;
+    if (currentMode === "donguri") {
+      if (inFinale) return;
+      const midi = getBaseC() + DONGURI_OFFSETS[noteStep];
+      window.pianoAudio.playPiano(midi);
+      setKeyLit(keyEl, true);
+      noteStep++;
+      if (noteStep >= DONGURI_OFFSETS.length) {
+        triggerFinale(keyEl);
+      } else {
+        updateDonguriStage(noteStep, false);
+      }
+    } else if (currentMode === "pompom") {
+      if (inFinale) return;
+      const midi = getBaseC() + POMPOM_OFFSETS[noteStep];
+      window.pianoAudio.playPiano(midi);
+      setKeyLit(keyEl, true);
+      noteStep++;
+      if (noteStep >= POMPOM_OFFSETS.length) {
+        triggerFinale(keyEl);
+      } else {
+        updatePompomStage(noteStep, false);
+      }
+    } else if (currentMode === "free") {
+      const semi = parseInt(keyEl.dataset.midi, 10) - 60; // 0..12
+      window.pianoAudio.playPiano(getBaseC() + semi);
+      setKeyLit(keyEl, true);
+    }
+  }
+
+  function keyFromPoint(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    if (el.classList.contains("key-black") || el.classList.contains("key-white")) {
+      return el;
+    }
+    return null;
+  }
+
+  pianoBoard.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    const keyEl = keyFromPoint(e.clientX, e.clientY);
+    if (keyEl) {
+      activePointers.set(e.pointerId, keyEl);
+      pressKey(keyEl);
+    }
+  });
+
+  pianoBoard.addEventListener("pointermove", (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    e.preventDefault();
+    const keyEl = keyFromPoint(e.clientX, e.clientY);
+    const prev = activePointers.get(e.pointerId);
+    if (keyEl !== prev) {
+      activePointers.set(e.pointerId, keyEl);
+      if (prev) setKeyLit(prev, false);
+      if (keyEl) pressKey(keyEl);
+    }
+  });
+
+  const releasePointer = (e) => {
+    const prev = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+    if (prev) setKeyLit(prev, false);
+  };
+  pianoBoard.addEventListener("pointerup", releasePointer);
+  pianoBoard.addEventListener("pointercancel", releasePointer);
+  pianoBoard.addEventListener("pointerleave", releasePointer);
+
+  // PCキーボード対応
+  const PC_KEY_MAP = {
+    a: "w0", w: "b0", s: "w1", e: "b1", d: "w2",
+    f: "w3", t: "b2", g: "w4", y: "b3", h: "w5", u: "b4", j: "w6", k: "w7"
+  };
+  const activePcKeys = new Set();
+  window.addEventListener("keydown", (e) => {
+    if (e.repeat) return;
+    const id = PC_KEY_MAP[e.key.toLowerCase()];
+    if (!id) return;
+    const keyEl = pianoBoard.querySelector(`[data-key-id="${id}"]`);
+    if (keyEl) {
+      activePcKeys.add(id);
+      pressKey(keyEl);
+    }
+  });
+  window.addEventListener("keyup", (e) => {
+    const id = PC_KEY_MAP[e.key.toLowerCase()];
+    if (!id) return;
+    activePcKeys.delete(id);
+    const keyEl = pianoBoard.querySelector(`[data-key-id="${id}"]`);
+    if (keyEl) setKeyLit(keyEl, false);
+  });
+
+  // 初回タップで即座にAudioContext解禁＆サンプル先読み
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      window.pianoAudio.ensureContext();
+    },
+    { once: true, capture: true }
+  );
+
+  // Service Worker 登録
+  if (location.protocol === "http:" || location.protocol === "https:") {
+    window.addEventListener("load", () => {
+      try {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        }
+      } catch (_) {}
+    });
+  }
+
+  // プレビュー確認用
+  const params = new URLSearchParams(window.location.search);
+  const pv = params.get("preview");
+  if (pv) {
+    if (pv.startsWith("pom")) {
+      currentMode = "pompom";
+      homeScreen.classList.remove("active");
+      playScreen.classList.add("active", "mode-pompom");
+      sceneDonguri.style.display = "none";
+      scenePompom.style.display = "block";
+      sceneFree.style.display = "none";
+      if (pv === "pom1") {
+        updatePompomStage(0, true);
+      } else if (pv === "pom2") {
+        updatePompomStage(12, true);
+        setKeyLit(pianoBoard.querySelector('[data-key-id="w2"]'), true);
+      } else if (pv === "pom3") {
+        updatePompomStage(POMPOM_OFFSETS.length, true);
+        finaleDim.classList.add("active");
+        const vw = window.innerWidth || 844;
+        spawnPomFinaleItem(true, { kind: "pudding", x: vw * 0.25, y: 12, scale: 0.95, rot: -10 });
+        spawnPomFinaleItem(true, { kind: "star", x: vw * 0.58, y: 20, scale: 0.9, rot: 18 });
+        spawnPomFinaleItem(true, { kind: "bone", x: vw * 0.76, y: 42, scale: 0.85, rot: -20 });
+      }
+    } else {
+      currentMode = "donguri";
+      homeScreen.classList.remove("active");
+      playScreen.classList.add("active");
+      sceneDonguri.style.display = "block";
+      scenePompom.style.display = "none";
+      sceneFree.style.display = "none";
+      if (pv === "1") {
+        updateDonguriStage(0, true);
+      } else if (pv === "2") {
+        updateDonguriStage(14, true);
+        setKeyLit(pianoBoard.querySelector('[data-key-id="w1"]'), true);
+      } else if (pv === "3") {
+        updateDonguriStage(25, true);
+        setKeyLit(pianoBoard.querySelector('[data-key-id="b0"]'), true);
+        setKeyLit(pianoBoard.querySelector('[data-key-id="w4"]'), true);
+      } else if (pv === "4") {
+        updateDonguriStage(DONGURI_OFFSETS.length, true);
+        finaleDim.classList.add("active");
+        const vw = window.innerWidth || 680;
+        spawnFallingLeaf(true, { x: vw * 0.36, y: 6, scale: 0.9, rot: -14 });
+        spawnFallingLeaf(true, { x: vw * 0.62, y: -18, scale: 0.95, rot: 36 });
+        spawnFallingLeaf(true, { x: vw * 0.80, y: 24, scale: 0.85, rot: -26 });
+      }
+    }
+  }
+})();
