@@ -47,6 +47,46 @@
     4, 4, 4, 4, 4, 6, 8, 6, 8, 16
   ];
 
+  // ==================== 曲データ③：さんぽ（となりのトトロ・ハ長調・1番フル全68音） ====================
+  // C=0, D=2, E=4, F=5, G=7, G#=8, A=9, B=11, C↑=12, D↑=14
+  const SANPO_OFFSETS = [
+    // あるこう あるこう (6)
+    4, 7, 12, 7, 9, 7,
+    // わたしは げんき (7)
+    0, 4, 7, 12, 11, 9, 7,
+    // あるくの だいすき (8)
+    9, 9, 9, 9, 12, 11, 9, 7,
+    // どんどん いこう (7)
+    9, 7, 9, 7, 2, 4, 0,
+    // さかみち (4)
+    8, 8, 8, 8,
+    // とんねる (4)
+    7, 7, 7, 7,
+    // くさっぱら (5)
+    5, 5, 5, 2, 4,
+    // いっぽんばしに (7)
+    12, 12, 12, 12, 11, 7, 9,
+    // でこぼこじゃりみち (8)
+    9, 11, 12, 14, 12, 11, 9, 7,
+    // くものすくぐって (7)
+    12, 11, 12, 7, 4, 12, 11,
+    // くだりみち (5)
+    7, 7, 9, 11, 12
+  ];
+
+  // ==================== 曲データ④：ハッピーバースデー（Fメジャー・全25音） ====================
+  // C=0, D=2, E=4, F=5, G=7, A=9, Bb=10, C↑=12
+  const BIRTHDAY_OFFSETS = [
+    // ハッピーバースデートゥーユー (6)
+    0, 0, 2, 0, 5, 4,
+    // ハッピーバースデートゥーユー (6)
+    0, 0, 2, 0, 7, 5,
+    // ハッピーバースデー ディア 〇〇ちゃん (7)
+    0, 0, 12, 9, 5, 4, 2,
+    // ハッピーバースデートゥーユー (6)
+    10, 10, 9, 5, 7, 5
+  ];
+
   // 本家実測の鍵ごとの固定虹色発光カラー（左→右）
   const KEY_COLOR_MAP = {
     w0: { grad: "linear-gradient(180deg, #ff5c5c 0%, #ff8f8f 40%, #ff4545 100%)", glow: "rgba(255,92,92,0.75)" },
@@ -69,10 +109,32 @@
   const playScreen = document.getElementById("play-screen");
   const sceneDonguri = document.getElementById("scene-donguri");
   const scenePompom = document.getElementById("scene-pompom");
+  const sceneSanpo = document.getElementById("scene-sanpo");
+  const sceneBirthday = document.getElementById("scene-birthday");
   const sceneFree = document.getElementById("scene-free");
   const pianoBoard = document.getElementById("piano-board");
   const finaleDim = document.getElementById("finale-dim");
   const fxLayer = document.getElementById("fx-layer");
+
+  // さんぽ（トトロ3匹）DOM
+  const totoroBigRoot = document.getElementById("totoro-big-root");
+  const totoroBigMotion = document.getElementById("totoro-big-motion");
+  const totoroBigShadow = document.getElementById("totoro-big-shadow");
+  const totoroBigFaceNormal = document.getElementById("totoro-big-face-normal");
+  const totoroBigFaceHappy = document.getElementById("totoro-big-face-happy");
+  const totoroMidRoot = document.getElementById("totoro-mid-root");
+  const totoroMidMotion = document.getElementById("totoro-mid-motion");
+  const totoroMidShadow = document.getElementById("totoro-mid-shadow");
+  const totoroSmallRoot = document.getElementById("totoro-small-root");
+  const totoroSmallMotion = document.getElementById("totoro-small-motion");
+  const totoroSmallShadow = document.getElementById("totoro-small-shadow");
+
+  // ハッピーバースデー DOM
+  const bdayCakeRoot = document.getElementById("bday-cake-root");
+  const bdayCakeMotion = document.getElementById("bday-cake-motion");
+  const bdayBalloonLeft = document.getElementById("bday-balloon-left");
+  const bdayBalloonRight = document.getElementById("bday-balloon-right");
+  const bdayFlames = [0, 1, 2, 3, 4].map((i) => document.getElementById(`flame-${i}`));
 
   const donguriCamera = document.getElementById("donguri-camera");
   const acornClipWrap = document.getElementById("acorn-clip-wrap");
@@ -157,6 +219,7 @@
   let savedFaceBeforeShy = "normal";
   let purinTapTimer = null;
   let muffinTapTimer = null;
+  let totoroTapTimer = null;
   let savedPurinPose = "front";
   let savedMuffinPose = "front";
   let finaleHeldKey = null;
@@ -219,6 +282,10 @@
     if (muffinTapTimer) {
       clearTimeout(muffinTapTimer);
       muffinTapTimer = null;
+    }
+    if (totoroTapTimer) {
+      clearTimeout(totoroTapTimer);
+      totoroTapTimer = null;
     }
   }
 
@@ -580,6 +647,170 @@
     if (immediate) snapPomAnim();
   }
 
+  // ==================== さんぽ（トトロ3匹大行進）60fps物理状態 ====================
+  const sanpoAnim = {
+    xBig: 260, targetXBig: 260, jBig: 0, vBig: 0, rotBig: 0, targetRotBig: 0, sqBig: 0, sqvBig: 0,
+    xMid: 390, targetXMid: 390, jMid: 0, vMid: 0, rotMid: 0, targetRotMid: 0, sqMid: 0, sqvMid: 0,
+    xSm: 480, targetXSm: 480, jSm: 0, vSm: 0, rotSm: 0, targetRotSm: 0, sqSm: 0, sqvSm: 0,
+    happy: false,
+    phase: 0
+  };
+
+  function setTotoroHappy(isHappy) {
+    sanpoAnim.happy = isHappy;
+    totoroBigFaceNormal.style.display = isHappy ? "none" : "inline";
+    totoroBigFaceHappy.style.display = isHappy ? "inline" : "none";
+  }
+
+  function snapSanpoAnim() {
+    sanpoAnim.xBig = sanpoAnim.targetXBig;
+    sanpoAnim.xMid = sanpoAnim.targetXMid;
+    sanpoAnim.xSm = sanpoAnim.targetXSm;
+    sanpoAnim.rotBig = sanpoAnim.targetRotBig;
+    sanpoAnim.rotMid = sanpoAnim.targetRotMid;
+    sanpoAnim.rotSm = sanpoAnim.targetRotSm;
+    sanpoAnim.jBig = 0; sanpoAnim.vBig = 0; sanpoAnim.sqBig = 0; sanpoAnim.sqvBig = 0;
+    sanpoAnim.jMid = 0; sanpoAnim.vMid = 0; sanpoAnim.sqMid = 0; sanpoAnim.sqvMid = 0;
+    sanpoAnim.jSm = 0; sanpoAnim.vSm = 0; sanpoAnim.sqSm = 0; sanpoAnim.sqvSm = 0;
+    applySanpoTransform();
+  }
+
+  function applySanpoTransform() {
+    const ph = sanpoAnim.phase;
+    const idleBig = inFinale ? -Math.abs(Math.sin(ph * 4.6)) * 10 : Math.sin(ph * 2.4) * 2;
+    const idleMid = inFinale ? -Math.abs(Math.sin(ph * 4.6 + 0.5)) * 10 : Math.sin(ph * 2.8 + 0.6) * 2;
+    const idleSm = inFinale ? -Math.abs(Math.sin(ph * 4.6 + 1.0)) * 10 : Math.sin(ph * 3.2 + 1.2) * 2;
+
+    const bx = clamp(sanpoAnim.xBig, 190, 960);
+    const mx = clamp(sanpoAnim.xMid, 240, 1060);
+    const sx = clamp(sanpoAnim.xSm, 290, 1135);
+    const bj = clamp(sanpoAnim.jBig + idleBig, -54, 6);
+    const mj = clamp(sanpoAnim.jMid + idleMid, -58, 6);
+    const sj = clamp(sanpoAnim.jSm + idleSm, -62, 6);
+
+    const bSx = clamp(1 - sanpoAnim.sqBig * 0.11, 0.86, 1.15);
+    const bSy = clamp(1 + sanpoAnim.sqBig * 0.13, 0.86, 1.15);
+    const mSx = clamp(1 - sanpoAnim.sqMid * 0.12, 0.85, 1.16);
+    const mSy = clamp(1 + sanpoAnim.sqMid * 0.14, 0.85, 1.16);
+    const sSx = clamp(1 - sanpoAnim.sqSm * 0.12, 0.85, 1.16);
+    const sSy = clamp(1 + sanpoAnim.sqSm * 0.14, 0.85, 1.16);
+
+    totoroBigRoot.setAttribute("transform", `translate(${bx.toFixed(1)}, 152)`);
+    totoroBigMotion.setAttribute("transform", `translate(0, ${bj.toFixed(1)}) rotate(${sanpoAnim.rotBig.toFixed(1)}) scale(${bSx.toFixed(3)}, ${bSy.toFixed(3)})`);
+    totoroBigShadow.style.opacity = (0.34 * Math.max(0.35, 1 - Math.max(0, -bj) / 120)).toFixed(2);
+
+    totoroMidRoot.setAttribute("transform", `translate(${mx.toFixed(1)}, 174)`);
+    totoroMidMotion.setAttribute("transform", `translate(0, ${mj.toFixed(1)}) rotate(${sanpoAnim.rotMid.toFixed(1)}) scale(${mSx.toFixed(3)}, ${mSy.toFixed(3)})`);
+    totoroMidShadow.style.opacity = (0.32 * Math.max(0.35, 1 - Math.max(0, -mj) / 120)).toFixed(2);
+
+    totoroSmallRoot.setAttribute("transform", `translate(${sx.toFixed(1)}, 192)`);
+    totoroSmallMotion.setAttribute("transform", `translate(0, ${sj.toFixed(1)}) rotate(${sanpoAnim.rotSm.toFixed(1)}) scale(${sSx.toFixed(3)}, ${sSy.toFixed(3)})`);
+    totoroSmallShadow.style.opacity = (0.28 * Math.max(0.35, 1 - Math.max(0, -sj) / 120)).toFixed(2);
+  }
+
+  function updateSanpoStage(step, immediate = false) {
+    if (step === 0) {
+      sanpoAnim.targetXBig = 260;
+      sanpoAnim.targetXMid = 390;
+      sanpoAnim.targetXSm = 478;
+      sanpoAnim.targetRotBig = 0;
+      sanpoAnim.targetRotMid = 0;
+      sanpoAnim.targetRotSm = 0;
+      setTotoroHappy(false);
+      if (immediate) snapSanpoAnim();
+      return;
+    }
+
+    if (step < SANPO_OFFSETS.length) {
+      // 1番フルを通して左→右へ大行進 → 後半は中央に戻って仲良く大ジャンプ！
+      const p = step / SANPO_OFFSETS.length;
+      let leadX;
+      if (p < 0.72) {
+        leadX = 260 + (p / 0.72) * 560; // 左から右へ堂々行進！
+      } else {
+        // 最後は中央のベストポジションへ集合して盛り上がり！
+        const p2 = (p - 0.72) / 0.28;
+        leadX = 820 - p2 * 280;
+      }
+      sanpoAnim.targetXBig = leadX;
+      sanpoAnim.targetXMid = leadX + 132;
+      sanpoAnim.targetXSm = leadX + 218;
+
+      // いち・に・いち・に！の行進ステップ揺れ
+      const sway = step % 2 === 0 ? 7 : -7;
+      sanpoAnim.targetRotBig = sway;
+      sanpoAnim.targetRotMid = -sway * 1.25;
+      sanpoAnim.targetRotSm = sway * 1.4;
+
+      // 盛り上がり（「いっぽんばし〜」やラスト）は大トトロがニカッ笑顔！
+      setTotoroHappy(step >= 42 || (step >= 13 && step <= 20));
+
+      if (!immediate) {
+        if (sanpoAnim.jBig > -34) sanpoAnim.vBig = Math.min(sanpoAnim.vBig, -210);
+        if (sanpoAnim.jMid > -38) sanpoAnim.vMid = Math.min(sanpoAnim.vMid, -250);
+        if (sanpoAnim.jSm > -42) sanpoAnim.vSm = Math.min(sanpoAnim.vSm, -290);
+        sanpoAnim.sqvBig = 2.0;
+        sanpoAnim.sqvMid = 2.4;
+        sanpoAnim.sqvSm = 2.8;
+      }
+    } else {
+      // フィナーレ：中央に並んでニカッ大笑顔！
+      sanpoAnim.targetXBig = 520;
+      sanpoAnim.targetXMid = 655;
+      sanpoAnim.targetXSm = 745;
+      sanpoAnim.targetRotBig = 0;
+      sanpoAnim.targetRotMid = 0;
+      sanpoAnim.targetRotSm = 0;
+      setTotoroHappy(true);
+      if (!immediate) {
+        sanpoAnim.vBig = -260;
+        sanpoAnim.vMid = -300;
+        sanpoAnim.vSm = -330;
+      }
+    }
+
+    if (immediate) snapSanpoAnim();
+  }
+
+  // ==================== ハッピーバースデー 60fps 演出状態 ====================
+  const bdayAnim = {
+    sq: 0, sqv: 0,
+    bLeftY: 0, bLeftV: 0,
+    bRightY: 0, bRightV: 0,
+    phase: 0
+  };
+
+  function applyBdayTransform() {
+    const ph = bdayAnim.phase;
+    const sx = clamp(1 - bdayAnim.sq * 0.1, 0.88, 1.14);
+    const sy = clamp(1 + bdayAnim.sq * 0.12, 0.88, 1.14);
+    bdayCakeMotion.setAttribute("transform", `scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`);
+
+    const ly = clamp(bdayAnim.bLeftY + Math.sin(ph * 2.2) * 6, -34, 14);
+    const ry = clamp(bdayAnim.bRightY + Math.sin(ph * 2.4 + 1.1) * 6, -34, 14);
+    bdayBalloonLeft.setAttribute("transform", `translate(260, ${(128 + ly).toFixed(1)})`);
+    bdayBalloonRight.setAttribute("transform", `translate(990, ${(130 + ry).toFixed(1)})`);
+  }
+
+  function updateBirthdayStage(step, immediate = false) {
+    // 5本のろうそくを曲の進行に合わせて1本ずつ順番に点灯！
+    const litCount = step === 0 ? 0 : Math.min(5, Math.ceil((step / BIRTHDAY_OFFSETS.length) * 5));
+    bdayFlames.forEach((f, idx) => {
+      if (f) f.style.opacity = idx < litCount ? "1" : "0";
+    });
+    if (!immediate && step > 0) {
+      bdayAnim.sqv = 2.6;
+      bdayAnim.bLeftV = -120;
+      bdayAnim.bRightV = -120;
+    }
+    if (immediate) {
+      bdayAnim.sq = 0; bdayAnim.sqv = 0;
+      bdayAnim.bLeftY = 0; bdayAnim.bLeftV = 0;
+      bdayAnim.bRightY = 0; bdayAnim.bRightV = 0;
+      applyBdayTransform();
+    }
+  }
+
   function animLoop(now) {
     const dt = Math.min((now - anim.lastFrame) / 1000, 0.05);
     anim.lastFrame = now;
@@ -678,6 +909,47 @@
       pomAnim.sqM += pomAnim.sqVelM * dt;
 
       applyPomTransform();
+    } else if (currentMode === "sanpo") {
+      sanpoAnim.phase += dt;
+      const ease = 1 - Math.exp(-8.5 * dt);
+      sanpoAnim.xBig += (sanpoAnim.targetXBig - sanpoAnim.xBig) * ease;
+      sanpoAnim.xMid += (sanpoAnim.targetXMid - sanpoAnim.xMid) * ease;
+      sanpoAnim.xSm += (sanpoAnim.targetXSm - sanpoAnim.xSm) * ease;
+      sanpoAnim.rotBig += (sanpoAnim.targetRotBig - sanpoAnim.rotBig) * ease;
+      sanpoAnim.rotMid += (sanpoAnim.targetRotMid - sanpoAnim.rotMid) * ease;
+      sanpoAnim.rotSm += (sanpoAnim.targetRotSm - sanpoAnim.rotSm) * ease;
+
+      // 3匹それぞれの重力バウンド＆天井ガード
+      [
+        ["jBig", "vBig", "sqvBig", -52, 1350],
+        ["jMid", "vMid", "sqvMid", -56, 1450],
+        ["jSm", "vSm", "sqvSm", -60, 1550]
+      ].forEach(([jk, vk, sqvk, cap, grav]) => {
+        if (sanpoAnim[jk] < 0 || sanpoAnim[vk] < 0) {
+          sanpoAnim[vk] += grav * dt;
+          sanpoAnim[jk] += sanpoAnim[vk] * dt;
+          if (sanpoAnim[jk] < cap) { sanpoAnim[jk] = cap; if (sanpoAnim[vk] < 0) sanpoAnim[vk] = 0; }
+          if (sanpoAnim[jk] >= 0) { sanpoAnim[jk] = 0; sanpoAnim[vk] = 0; sanpoAnim[sqvk] = -2.8; }
+        }
+      });
+
+      sanpoAnim.sqvBig += (-160 * sanpoAnim.sqBig - 15 * sanpoAnim.sqvBig) * dt;
+      sanpoAnim.sqBig += sanpoAnim.sqvBig * dt;
+      sanpoAnim.sqvMid += (-160 * sanpoAnim.sqMid - 15 * sanpoAnim.sqvMid) * dt;
+      sanpoAnim.sqMid += sanpoAnim.sqvMid * dt;
+      sanpoAnim.sqvSm += (-160 * sanpoAnim.sqSm - 15 * sanpoAnim.sqvSm) * dt;
+      sanpoAnim.sqSm += sanpoAnim.sqvSm * dt;
+
+      applySanpoTransform();
+    } else if (currentMode === "birthday") {
+      bdayAnim.phase += dt;
+      bdayAnim.sqv += (-150 * bdayAnim.sq - 14 * bdayAnim.sqv) * dt;
+      bdayAnim.sq += bdayAnim.sqv * dt;
+      bdayAnim.bLeftV += (-80 * bdayAnim.bLeftY - 10 * bdayAnim.bLeftV) * dt;
+      bdayAnim.bLeftY += bdayAnim.bLeftV * dt;
+      bdayAnim.bRightV += (-80 * bdayAnim.bRightY - 10 * bdayAnim.bRightV) * dt;
+      bdayAnim.bRightY += bdayAnim.bRightV * dt;
+      applyBdayTransform();
     }
 
     requestAnimationFrame(animLoop);
@@ -685,67 +957,63 @@
   requestAnimationFrame(animLoop);
 
   // ==================== 画面切り替え ====================
+  function hideAllScenes() {
+    sceneDonguri.style.display = "none";
+    scenePompom.style.display = "none";
+    sceneSanpo.style.display = "none";
+    sceneBirthday.style.display = "none";
+    sceneFree.style.display = "none";
+    playScreen.classList.remove("mode-free", "mode-pompom", "mode-sanpo", "mode-birthday");
+  }
+
   function showHome() {
     clearFinale();
     clearAllTapTimers();
     releaseAllKeys();
     currentMode = "home";
-    playScreen.classList.remove("active", "mode-free", "mode-pompom");
+    hideAllScenes();
+    playScreen.classList.remove("active");
     homeScreen.classList.add("active");
   }
 
-  function startDonguri() {
+  function startSong(mode) {
     window.pianoAudio.ensureContext();
     window.pianoAudio.playSelectPop();
     clearFinale();
     clearAllTapTimers();
     releaseAllKeys();
-    currentMode = "donguri";
+    currentMode = mode;
     noteStep = 0;
     homeScreen.classList.remove("active");
-    playScreen.classList.remove("mode-free", "mode-pompom");
+    hideAllScenes();
     playScreen.classList.add("active");
-    sceneDonguri.style.display = "block";
-    scenePompom.style.display = "none";
-    sceneFree.style.display = "none";
-    updateDonguriStage(0, true);
+
+    if (mode === "donguri") {
+      sceneDonguri.style.display = "block";
+      updateDonguriStage(0, true);
+    } else if (mode === "pompom") {
+      playScreen.classList.add("mode-pompom");
+      scenePompom.style.display = "block";
+      updatePompomStage(0, true);
+    } else if (mode === "sanpo") {
+      playScreen.classList.add("mode-sanpo");
+      sceneSanpo.style.display = "block";
+      updateSanpoStage(0, true);
+    } else if (mode === "birthday") {
+      playScreen.classList.add("mode-birthday");
+      sceneBirthday.style.display = "block";
+      updateBirthdayStage(0, true);
+    } else if (mode === "free") {
+      playScreen.classList.add("mode-free");
+      sceneFree.style.display = "block";
+    }
   }
 
-  function startPompom() {
-    window.pianoAudio.ensureContext();
-    window.pianoAudio.playSelectPop();
-    clearFinale();
-    clearAllTapTimers();
-    releaseAllKeys();
-    currentMode = "pompom";
-    noteStep = 0;
-    homeScreen.classList.remove("active");
-    playScreen.classList.remove("mode-free");
-    playScreen.classList.add("active", "mode-pompom");
-    sceneDonguri.style.display = "none";
-    scenePompom.style.display = "block";
-    sceneFree.style.display = "none";
-    updatePompomStage(0, true);
-  }
-
-  function startFreePiano() {
-    window.pianoAudio.ensureContext();
-    window.pianoAudio.playSelectPop();
-    clearFinale();
-    clearAllTapTimers();
-    releaseAllKeys();
-    currentMode = "free";
-    homeScreen.classList.remove("active");
-    playScreen.classList.remove("mode-pompom");
-    playScreen.classList.add("active", "mode-free");
-    sceneDonguri.style.display = "none";
-    scenePompom.style.display = "none";
-    sceneFree.style.display = "block";
-  }
-
-  document.getElementById("btn-song-donguri").addEventListener("click", startDonguri);
-  document.getElementById("btn-song-pompom").addEventListener("click", startPompom);
-  document.getElementById("btn-free-piano").addEventListener("click", startFreePiano);
+  document.getElementById("btn-song-donguri").addEventListener("click", () => startSong("donguri"));
+  document.getElementById("btn-song-pompom").addEventListener("click", () => startSong("pompom"));
+  document.getElementById("btn-song-sanpo").addEventListener("click", () => startSong("sanpo"));
+  document.getElementById("btn-song-birthday").addEventListener("click", () => startSong("birthday"));
+  document.getElementById("btn-free-piano").addEventListener("click", () => startSong("free"));
   document.getElementById("btn-back-home").addEventListener("click", () => {
     window.pianoAudio.playSelectPop();
     showHome();
@@ -1012,7 +1280,207 @@
     spawnMiniSparkles(e.clientX, e.clientY, "#ff9ec4");
   });
 
+  // トトロ3匹直接タップギミック
+  totoroBigRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playAcornPop();
+    sanpoAnim.vBig = -280;
+    sanpoAnim.sqvBig = 3.2;
+    const wasHappy = sanpoAnim.happy;
+    setTotoroHappy(true);
+    if (totoroTapTimer) clearTimeout(totoroTapTimer);
+    totoroTapTimer = setTimeout(() => {
+      totoroTapTimer = null;
+      if (!inFinale && currentMode === "sanpo") setTotoroHappy(wasHappy);
+    }, 360);
+    spawnMiniSparkles(e.clientX, e.clientY, "#a8e6cf");
+  });
+  totoroMidRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playDojoPop();
+    sanpoAnim.vMid = -320;
+    sanpoAnim.sqvMid = 3.2;
+    spawnMiniSparkles(e.clientX, e.clientY, "#74c0fc");
+  });
+  totoroSmallRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playRustle();
+    sanpoAnim.vSm = -350;
+    sanpoAnim.sqvSm = 3.4;
+    spawnMiniSparkles(e.clientX, e.clientY, "#ffffff");
+  });
+
+  // バースデーケーキ＆風船直接タップギミック
+  bdayCakeRoot.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playLeafChime(leafChimeCounter++);
+    bdayAnim.sqv = 3.6;
+    spawnMiniSparkles(e.clientX, e.clientY, "#ffd43b");
+  });
+  bdayBalloonLeft.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playAcornPop();
+    bdayAnim.bLeftV = -220;
+    spawnMiniSparkles(e.clientX, e.clientY, "#ff8fab");
+  });
+  bdayBalloonRight.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    window.pianoAudio.playDojoPop();
+    bdayAnim.bRightV = -220;
+    spawnMiniSparkles(e.clientX, e.clientY, "#74c0fc");
+  });
+
   // ==================== フィナーレ演出（暗転・曲ごと特大アイテム・暗転裏リセット） ====================
+  // さんぽフィナーレ：どんぐり・四つ葉のクローバー・まっくろくろすけ風ふわふわ
+  function createSanpoFinaleSVG(kind) {
+    if (kind === "clover") {
+      return `<svg viewBox="0 0 110 110" width="104" height="104" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#51cf66" stroke="#2b8a3e" stroke-width="3">
+          <circle cx="40" cy="40" r="18"/><circle cx="70" cy="40" r="18"/>
+          <circle cx="40" cy="70" r="18"/><circle cx="70" cy="70" r="18"/>
+        </g>
+        <path d="M55,70 Q58,92 66,104" stroke="#2b8a3e" stroke-width="5" stroke-linecap="round" fill="none"/>
+      </svg>`;
+    }
+    if (kind === "soot") {
+      return `<svg viewBox="0 0 100 100" width="96" height="96" xmlns="http://www.w3.org/2000/svg">
+        <g fill="#22252a">
+          <circle cx="50" cy="50" r="30"/>
+          <circle cx="24" cy="42" r="9"/><circle cx="76" cy="42" r="9"/>
+          <circle cx="32" cy="24" r="9"/><circle cx="68" cy="24" r="9"/>
+          <circle cx="28" cy="68" r="9"/><circle cx="72" cy="68" r="9"/>
+          <circle cx="50" cy="20" r="9"/><circle cx="50" cy="80" r="9"/>
+        </g>
+        <circle cx="39" cy="48" r="8.5" fill="#ffffff"/>
+        <circle cx="41" cy="48" r="3.4" fill="#111"/>
+        <circle cx="61" cy="48" r="8.5" fill="#ffffff"/>
+        <circle cx="59" cy="48" r="3.4" fill="#111"/>
+      </svg>`;
+    }
+    // 木の実どんぐり
+    return `<svg viewBox="0 0 100 116" width="94" height="110" xmlns="http://www.w3.org/2000/svg">
+      <path d="M22,46 C20,82 38,100 50,104 C62,100 80,82 78,46 Z" fill="#8c481e" stroke="#4f250c" stroke-width="3.5"/>
+      <path d="M16,46 C18,14 82,14 84,46 C84,54 16,54 16,46 Z" fill="#c79f62" stroke="#6e4f23" stroke-width="3.5"/>
+      <path d="M50,20 L52,8" stroke="#6e4f23" stroke-width="5" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function spawnSanpoFinaleItem(forceStatic = false, preset = null) {
+    const el = document.createElement("div");
+    el.className = "falling-leaf";
+    const kinds = ["clover", "soot", "acorn", "clover", "soot"];
+    const kind = preset ? preset.kind : kinds[Math.floor(Math.random() * kinds.length)];
+    el.innerHTML = createSanpoFinaleSVG(kind);
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scale = preset ? preset.scale : Math.max(0.75, Math.min(1.22, (vh * 0.24) / 104));
+    const startX = preset ? preset.x : vw * 0.14 + Math.random() * (vw * 0.76);
+    const startY = preset ? preset.y : -130;
+    const rotBase = preset ? preset.rot : (Math.random() - 0.5) * 30;
+
+    el.style.left = "0px";
+    el.style.top = "0px";
+    el.style.transform = `translate3d(${startX}px, ${startY}px, 0) rotate(${rotBase}deg) scale(${scale})`;
+    fxLayer.appendChild(el);
+
+    let popped = false;
+    el.addEventListener("pointerdown", (e) => {
+      if (popped) return;
+      popped = true;
+      e.stopPropagation();
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      window.pianoAudio.playLeafChime(leafChimeCounter++);
+      el.remove();
+      for (let i = 0; i < 8; i++) spawnMiniLeaf(cx, cy, i % 2 === 0 ? "#69db7c" : "#ffd43b");
+    });
+
+    if (forceStatic) return;
+    const duration = 3100 + Math.random() * 900;
+    const swayAmp = 44 + Math.random() * 42;
+    const swayCycles = 2.0 + Math.random() * 1.0;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const t0 = performance.now();
+    function stepAnim(now) {
+      if (popped || !el.isConnected) return;
+      const p = (now - t0) / duration;
+      if (p >= 1) { el.remove(); return; }
+      const phase = p * Math.PI * swayCycles;
+      const x = startX + dir * Math.sin(phase) * swayAmp;
+      const y = startY + (vh + 260) * p;
+      const rot = rotBase + dir * Math.cos(phase) * 28;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
+      requestAnimationFrame(stepAnim);
+    }
+    requestAnimationFrame(stepAnim);
+  }
+
+  // ハッピーバースデーフィナーレ：下からフワ〜ッと浮かび上がるカラフル風船（本家プレビューそのまま！）
+  function spawnBirthdayBalloon(forceStatic = false, preset = null) {
+    const el = document.createElement("div");
+    el.className = "falling-leaf";
+    const colors = [
+      { body: "#ff5c77", knot: "#d93855" },
+      { body: "#ffd43b", knot: "#e0a800" },
+      { body: "#b197fc", knot: "#845ef7" },
+      { body: "#4dabf7", knot: "#228be6" },
+      { body: "#69db7c", knot: "#40c057" },
+      { body: "#ff922b", knot: "#e8590c" }
+    ];
+    const col = colors[Math.floor(Math.random() * colors.length)];
+    el.innerHTML = `<svg viewBox="0 0 100 140" width="98" height="138" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50,98 Q44,118 54,136" stroke="#ffffff" stroke-width="2.6" fill="none" opacity="0.8"/>
+      <polygon points="45,94 55,94 50,102" fill="${col.knot}"/>
+      <ellipse cx="50" cy="48" rx="40" ry="46" fill="${col.body}"/>
+      <ellipse cx="34" cy="32" rx="9" ry="16" transform="rotate(-18 34 32)" fill="#ffffff" opacity="0.45"/>
+    </svg>`;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const scale = preset ? preset.scale : Math.max(0.8, Math.min(1.25, (vh * 0.28) / 120));
+    const startX = preset ? preset.x : vw * 0.1 + Math.random() * (vw * 0.8);
+    const startY = preset ? preset.y : vh + 40;
+
+    el.style.left = "0px";
+    el.style.top = "0px";
+    el.style.transform = `translate3d(${startX}px, ${startY}px, 0) scale(${scale})`;
+    fxLayer.appendChild(el);
+
+    let popped = false;
+    el.addEventListener("pointerdown", (e) => {
+      if (popped) return;
+      popped = true;
+      e.stopPropagation();
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      window.pianoAudio.playLeafChime(leafChimeCounter++);
+      el.remove();
+      const cols = [col.body, "#fff3a1", "#ffffff", "#ff8fab"];
+      for (let i = 0; i < 8; i++) {
+        spawnMiniSparkles(cx + (Math.random() - 0.5) * 32, cy + (Math.random() - 0.5) * 32, cols[i % cols.length]);
+      }
+    });
+
+    if (forceStatic) return;
+    const duration = 3400 + Math.random() * 900;
+    const swayAmp = 32 + Math.random() * 34;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const t0 = performance.now();
+    function stepAnim(now) {
+      if (popped || !el.isConnected) return;
+      const p = (now - t0) / duration;
+      if (p >= 1) { el.remove(); return; }
+      const x = startX + dir * Math.sin(p * Math.PI * 2.2) * swayAmp;
+      const y = startY - (vh + 220) * p;
+      const rot = dir * Math.cos(p * Math.PI * 2.2) * 10;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${scale})`;
+      requestAnimationFrame(stepAnim);
+    }
+    requestAnimationFrame(stepAnim);
+  }
   function createPomFinaleItemSVG(kind) {
     if (kind === "pudding") {
       // ぷるぷるカスタードプリン！
@@ -1232,41 +1700,40 @@
       updateDonguriStage(DONGURI_OFFSETS.length, false);
     } else if (songMode === "pompom") {
       updatePompomStage(POMPOM_OFFSETS.length, false);
+    } else if (songMode === "sanpo") {
+      updateSanpoStage(SANPO_OFFSETS.length, false);
+    } else if (songMode === "birthday") {
+      updateBirthdayStage(BIRTHDAY_OFFSETS.length, false);
     }
 
-    // 最終音の0.25秒後から滑らかに暗転＆拍手スタート（本家タイミング再現）
     finaleTimers.push(
       setTimeout(() => {
         if (!inFinale) return;
         finaleDim.classList.add("active");
         window.pianoAudio.playApplause(4.6);
 
-        // 特大アイテムを時間差で8個ゆったり降らせる
         for (let i = 0; i < 8; i++) {
           finaleTimers.push(
             setTimeout(() => {
               if (!inFinale) return;
-              if (songMode === "pompom") {
-                spawnPomFinaleItem(false);
-              } else {
-                spawnFallingLeaf(false);
-              }
+              if (songMode === "pompom") spawnPomFinaleItem(false);
+              else if (songMode === "sanpo") spawnSanpoFinaleItem(false);
+              else if (songMode === "birthday") spawnBirthdayBalloon(false);
+              else spawnFallingLeaf(false);
             }, 220 + i * 440)
           );
         }
       }, 240)
     );
 
-    // 暗転がまだ濃い瞬間に裏でキャラを初期位置へリセット → 暗転フェードアウト（ワープ感ゼロ！）
     finaleTimers.push(
       setTimeout(() => {
         if (!inFinale) return;
         noteStep = 0;
-        if (songMode === "donguri") {
-          updateDonguriStage(0, true);
-        } else if (songMode === "pompom") {
-          updatePompomStage(0, true);
-        }
+        if (songMode === "donguri") updateDonguriStage(0, true);
+        else if (songMode === "pompom") updatePompomStage(0, true);
+        else if (songMode === "sanpo") updateSanpoStage(0, true);
+        else if (songMode === "birthday") updateBirthdayStage(0, true);
         if (finaleHeldKey) {
           finaleHeldKey.classList.remove("lit");
           finaleHeldKey = null;
@@ -1275,7 +1742,6 @@
       }, 4850)
     );
 
-    // フェードアウト完了で次の周回OK
     finaleTimers.push(
       setTimeout(() => {
         clearFinale();
@@ -1328,22 +1794,32 @@
       window.pianoAudio.playPiano(midi);
       setKeyLit(keyEl, true);
       noteStep++;
-      if (noteStep >= DONGURI_OFFSETS.length) {
-        triggerFinale(keyEl);
-      } else {
-        updateDonguriStage(noteStep, false);
-      }
+      if (noteStep >= DONGURI_OFFSETS.length) triggerFinale(keyEl);
+      else updateDonguriStage(noteStep, false);
     } else if (currentMode === "pompom") {
       if (inFinale) return;
       const midi = getBaseC() + POMPOM_OFFSETS[noteStep];
       window.pianoAudio.playPiano(midi);
       setKeyLit(keyEl, true);
       noteStep++;
-      if (noteStep >= POMPOM_OFFSETS.length) {
-        triggerFinale(keyEl);
-      } else {
-        updatePompomStage(noteStep, false);
-      }
+      if (noteStep >= POMPOM_OFFSETS.length) triggerFinale(keyEl);
+      else updatePompomStage(noteStep, false);
+    } else if (currentMode === "sanpo") {
+      if (inFinale) return;
+      const midi = getBaseC() + SANPO_OFFSETS[noteStep];
+      window.pianoAudio.playPiano(midi);
+      setKeyLit(keyEl, true);
+      noteStep++;
+      if (noteStep >= SANPO_OFFSETS.length) triggerFinale(keyEl);
+      else updateSanpoStage(noteStep, false);
+    } else if (currentMode === "birthday") {
+      if (inFinale) return;
+      const midi = getBaseC() + BIRTHDAY_OFFSETS[noteStep];
+      window.pianoAudio.playPiano(midi);
+      setKeyLit(keyEl, true);
+      noteStep++;
+      if (noteStep >= BIRTHDAY_OFFSETS.length) triggerFinale(keyEl);
+      else updateBirthdayStage(noteStep, false);
     } else if (currentMode === "free") {
       const semi = parseInt(keyEl.dataset.midi, 10) - 60; // 0..12
       window.pianoAudio.playPiano(getBaseC() + semi);
@@ -1438,50 +1914,32 @@
   const params = new URLSearchParams(window.location.search);
   const pv = params.get("preview");
   if (pv) {
+    hideAllScenes();
+    homeScreen.classList.remove("active");
+    playScreen.classList.add("active");
     if (pv.startsWith("pom")) {
       currentMode = "pompom";
-      homeScreen.classList.remove("active");
-      playScreen.classList.add("active", "mode-pompom");
-      sceneDonguri.style.display = "none";
+      playScreen.classList.add("mode-pompom");
       scenePompom.style.display = "block";
-      sceneFree.style.display = "none";
-      if (pv === "pom1") {
-        updatePompomStage(0, true);
-      } else if (pv === "pom2") {
-        updatePompomStage(12, true);
-        setKeyLit(pianoBoard.querySelector('[data-key-id="w2"]'), true);
-      } else if (pv === "pom3") {
-        updatePompomStage(POMPOM_OFFSETS.length, true);
-        finaleDim.classList.add("active");
-        const vw = window.innerWidth || 844;
-        spawnPomFinaleItem(true, { kind: "pudding", x: vw * 0.25, y: 12, scale: 0.95, rot: -10 });
-        spawnPomFinaleItem(true, { kind: "star", x: vw * 0.58, y: 20, scale: 0.9, rot: 18 });
-        spawnPomFinaleItem(true, { kind: "bone", x: vw * 0.76, y: 42, scale: 0.85, rot: -20 });
-      }
+      if (pv === "pom1") updatePompomStage(0, true);
+      else if (pv === "pom2") { updatePompomStage(12, true); setKeyLit(pianoBoard.querySelector('[data-key-id="w2"]'), true); }
+    } else if (pv === "sanpo") {
+      currentMode = "sanpo";
+      playScreen.classList.add("mode-sanpo");
+      sceneSanpo.style.display = "block";
+      updateSanpoStage(18, true);
+      setKeyLit(pianoBoard.querySelector('[data-key-id="w3"]'), true);
+    } else if (pv === "birthday") {
+      currentMode = "birthday";
+      playScreen.classList.add("mode-birthday");
+      sceneBirthday.style.display = "block";
+      updateBirthdayStage(20, true);
+      setKeyLit(pianoBoard.querySelector('[data-key-id="w0"]'), true);
     } else {
       currentMode = "donguri";
-      homeScreen.classList.remove("active");
-      playScreen.classList.add("active");
       sceneDonguri.style.display = "block";
-      scenePompom.style.display = "none";
-      sceneFree.style.display = "none";
-      if (pv === "1") {
-        updateDonguriStage(0, true);
-      } else if (pv === "2") {
-        updateDonguriStage(14, true);
-        setKeyLit(pianoBoard.querySelector('[data-key-id="w1"]'), true);
-      } else if (pv === "3") {
-        updateDonguriStage(25, true);
-        setKeyLit(pianoBoard.querySelector('[data-key-id="b0"]'), true);
-        setKeyLit(pianoBoard.querySelector('[data-key-id="w4"]'), true);
-      } else if (pv === "4") {
-        updateDonguriStage(DONGURI_OFFSETS.length, true);
-        finaleDim.classList.add("active");
-        const vw = window.innerWidth || 680;
-        spawnFallingLeaf(true, { x: vw * 0.36, y: 6, scale: 0.9, rot: -14 });
-        spawnFallingLeaf(true, { x: vw * 0.62, y: -18, scale: 0.95, rot: 36 });
-        spawnFallingLeaf(true, { x: vw * 0.80, y: 24, scale: 0.85, rot: -26 });
-      }
+      if (pv === "1") updateDonguriStage(0, true);
+      else if (pv === "2") { updateDonguriStage(14, true); setKeyLit(pianoBoard.querySelector('[data-key-id="w1"]'), true); }
     }
   }
 })();
