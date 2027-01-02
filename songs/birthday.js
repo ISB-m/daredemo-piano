@@ -65,8 +65,8 @@
     </linearGradient>
   </defs>
 
-  <!-- 温かいストライプ壁紙（縦持ち時に上方向へシームレスに伸ばせるよう負のyから描画） -->
-  <rect x="-120" y="-1600" width="1520" height="1860" fill="url(#bdayStripes)"/>
+  <!-- 温かいストライプ壁紙 -->
+  <rect x="-120" y="0" width="1520" height="260" fill="url(#bdayStripes)"/>
 
   <!-- 三角フラッグガーランド -->
   <g>

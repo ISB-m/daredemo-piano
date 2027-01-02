@@ -32,31 +32,17 @@
   const pianoBoard = document.getElementById("piano-board");
   const finaleDim = document.getElementById("finale-dim");
   const fxLayer = document.getElementById("fx-layer");
-  const playTitlePill = document.getElementById("play-title-pill");
-  const btnRotateHome = document.getElementById("btn-rotate-home");
-  const btnRotatePlay = document.getElementById("btn-rotate-play");
 
-  // ==================== 縦持ち／90°回転よこ表示の自動レイアウト管理 ====================
+  // ==================== 縦固定時も常に横画面レイアウトを維持（自動90°回転） ====================
+  // ビューポートが縦長（縦固定ONなど）のときだけ90°回転し、OS側で横向きになったときは回転を外して同じ見た目を保つ
   const queryParams = new URLSearchParams(window.location.search);
-  let preferRotatedLandscape = false;
-  try {
-    preferRotatedLandscape = localStorage.getItem("piano_rotate_landscape") === "1";
-  } catch (_) {}
-  const rotateQuery = queryParams.get("rotate");
-  if (rotateQuery === "1" || rotateQuery === "true") preferRotatedLandscape = true;
-  else if (rotateQuery === "0" || rotateQuery === "false") preferRotatedLandscape = false;
-
   let isRotatedLandscape = false;
 
   function updateOrientationLayout() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const isPortraitViewport = vh >= vw;
-    isRotatedLandscape = isPortraitViewport && preferRotatedLandscape;
-    const isPortraitLayout = isPortraitViewport && !preferRotatedLandscape;
+    isRotatedLandscape = vh >= vw;
 
-    document.body.classList.toggle("is-portrait-viewport", isPortraitViewport);
-    document.body.classList.toggle("is-portrait-layout", isPortraitLayout);
     document.body.classList.toggle("is-rotated-landscape", isRotatedLandscape);
 
     if (isRotatedLandscape) {
@@ -66,30 +52,8 @@
       document.documentElement.style.removeProperty("--rot-w");
       document.documentElement.style.removeProperty("--rot-h");
     }
-
-    const homeLabel = btnRotateHome && btnRotateHome.querySelector(".rotate-btn-label");
-    if (homeLabel) homeLabel.textContent = isRotatedLandscape ? "たて表示" : "よこ表示";
-    if (btnRotateHome) {
-      btnRotateHome.setAttribute("aria-label", isRotatedLandscape ? "縦表示にきりかえ" : "横表示にきりかえ");
-    }
-    const playLabel = btnRotatePlay && btnRotatePlay.querySelector(".rotate-fab-label");
-    if (playLabel) playLabel.textContent = isRotatedLandscape ? "たて" : "よこ";
-    if (btnRotatePlay) {
-      btnRotatePlay.setAttribute("aria-label", isRotatedLandscape ? "縦表示にきりかえ" : "横表示にきりかえ");
-    }
   }
 
-  function toggleRotateMode() {
-    window.pianoAudio.ensureContext();
-    window.pianoAudio.playSelectPop();
-    releaseAllKeys();
-    preferRotatedLandscape = !preferRotatedLandscape;
-    try { localStorage.setItem("piano_rotate_landscape", preferRotatedLandscape ? "1" : "0"); } catch (_) {}
-    updateOrientationLayout();
-  }
-
-  if (btnRotateHome) btnRotateHome.addEventListener("click", toggleRotateMode);
-  if (btnRotatePlay) btnRotatePlay.addEventListener("click", toggleRotateMode);
   window.addEventListener("resize", updateOrientationLayout);
   window.addEventListener("orientationchange", updateOrientationLayout);
   if (window.visualViewport) {
@@ -276,7 +240,6 @@
     playScreen.classList.add("active");
     const modeClass = song ? song.modeClass : "mode-free";
     if (modeClass) playScreen.classList.add(modeClass);
-    if (playTitlePill) playTitlePill.textContent = song ? song.title : "ふつうのピアノ";
     (song ? sceneEls[mode] : sceneFree).style.display = "block";
   }
 
