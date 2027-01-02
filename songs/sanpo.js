@@ -502,8 +502,9 @@
     const kind = preset ? preset.kind : kinds[Math.floor(Math.random() * kinds.length)];
     el.innerHTML = createSanpoFinaleSVG(kind);
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const { width: vw, height: vh } = ctx.getViewportSize
+      ? ctx.getViewportSize()
+      : { width: window.innerWidth, height: window.innerHeight };
     const scale = preset ? preset.scale : Math.max(0.75, Math.min(1.22, (vh * 0.24) / 104));
     const startX = preset ? preset.x : vw * 0.14 + Math.random() * (vw * 0.76);
     const startY = preset ? preset.y : -130;

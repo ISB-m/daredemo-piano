@@ -65,8 +65,8 @@
     </linearGradient>
   </defs>
 
-  <!-- 温かいストライプ壁紙 -->
-  <rect x="-120" y="0" width="1520" height="260" fill="url(#bdayStripes)"/>
+  <!-- 温かいストライプ壁紙（縦持ち時に上方向へシームレスに伸ばせるよう負のyから描画） -->
+  <rect x="-120" y="-1600" width="1520" height="1860" fill="url(#bdayStripes)"/>
 
   <!-- 三角フラッグガーランド -->
   <g>
@@ -271,8 +271,9 @@
       <ellipse cx="34" cy="32" rx="9" ry="16" transform="rotate(-18 34 32)" fill="#ffffff" opacity="0.45"/>
     </svg>`;
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const { width: vw, height: vh } = ctx.getViewportSize
+      ? ctx.getViewportSize()
+      : { width: window.innerWidth, height: window.innerHeight };
     const scale = preset ? preset.scale : Math.max(0.8, Math.min(1.25, (vh * 0.28) / 120));
     const startX = preset ? preset.x : vw * 0.1 + Math.random() * (vw * 0.8);
     const startY = preset ? preset.y : vh + 40;

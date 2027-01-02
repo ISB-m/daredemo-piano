@@ -3,6 +3,7 @@
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-h: 100vh;
 }
 
 * {
@@ -24,8 +25,34 @@ html, body {
   touch-action: none;
 }
 
-.screen {
+#app-shell {
   position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 縦固定スマホのまま 90°回転して横向きピアノとして表示（iPhone左倒し：カメラ左・充電口右） */
+body.is-rotated-landscape {
+  --safe-top: env(safe-area-inset-right, 0px);
+  --safe-right: env(safe-area-inset-bottom, 0px);
+  --safe-bottom: env(safe-area-inset-left, 0px);
+  --safe-left: env(safe-area-inset-top, 0px);
+  --app-h: var(--rot-h, 100vw);
+}
+body.is-rotated-landscape #app-shell {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  width: var(--rot-w, 100dvh);
+  height: var(--rot-h, 100dvw);
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
+}
+
+.screen {
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
@@ -33,47 +60,6 @@ html, body {
 }
 .screen.active {
   display: flex;
-}
-
-/* ==================== 縦持ち案内 ==================== */
-#rotate-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: linear-gradient(180deg, #1b3b7a 0%, #2c65b8 100%);
-  color: #fff;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 32px;
-  gap: 18px;
-}
-#rotate-overlay .phone-icon {
-  font-size: 56px;
-  animation: tiltPhone 1.8s ease-in-out infinite;
-}
-#rotate-overlay h2 {
-  margin: 0;
-  font-size: 22px;
-  letter-spacing: 0.04em;
-}
-#rotate-overlay p {
-  margin: 0;
-  font-size: 14px;
-  opacity: 0.85;
-  line-height: 1.6;
-}
-@keyframes tiltPhone {
-  0%, 100% { transform: rotate(0deg); }
-  45%, 65% { transform: rotate(-90deg); }
-}
-
-@media (orientation: portrait) {
-  #rotate-overlay {
-    display: flex;
-  }
 }
 
 /* ==================== ホーム（選曲）画面 ==================== */
@@ -95,6 +81,41 @@ html, body {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+}
+.home-top-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 縦固定スマホ時のみ表示する「よこ表示／たて表示」切替ボタン */
+.rotate-btn {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.rotate-btn:active {
+  transform: scale(0.94);
+}
+body.is-portrait-viewport .rotate-btn {
+  display: inline-flex;
+}
+body.is-rotated-landscape .rotate-btn .rotate-icon {
+  transform: rotate(90deg);
 }
 
 .octave-picker {
@@ -272,7 +293,7 @@ html, body {
 /* ==================== プレイ画面共通 ==================== */
 #play-screen {
   flex-direction: column;
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: #87522f;
 }
@@ -306,8 +327,8 @@ html, body {
   position: absolute;
   top: max(10px, var(--safe-top));
   left: max(16px, var(--safe-left));
-  width: clamp(36px, 11vh, 46px);
-  height: clamp(36px, 11vh, 46px);
+  width: clamp(36px, calc(var(--app-h) * 0.11), 46px);
+  height: clamp(36px, calc(var(--app-h) * 0.11), 46px);
   border-radius: 50%;
   background: #ff9ee0;
   border: 3px solid #ffffff;
@@ -326,6 +347,58 @@ html, body {
 }
 .home-fab:active {
   transform: scale(0.92);
+}
+
+/* 縦持ち時のみ表示：上部中央の曲名ピル */
+.play-title-pill {
+  display: none;
+  position: absolute;
+  top: max(14px, calc(var(--safe-top) + 4px));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 178px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #2b2118;
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+  z-index: 35;
+  pointer-events: none;
+}
+
+/* 右上の「よこ／たて」切替ボタン（縦固定スマホ時のみ表示） */
+.rotate-fab {
+  display: none;
+  position: absolute;
+  top: max(10px, var(--safe-top));
+  right: max(16px, var(--safe-right));
+  height: clamp(36px, calc(var(--app-h) * 0.11), 46px);
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 3px solid #ffffff;
+  color: #244885;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  z-index: 40;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+.rotate-fab:active {
+  transform: scale(0.92);
+}
+body.is-portrait-viewport .rotate-fab {
+  display: inline-flex;
 }
 
 /* 上部シーンエリア（meetでズーム拡大ゼロの引き構図＋シームレス背景） */
@@ -495,7 +568,7 @@ html, body {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: min(115px, 28vh) min(115px, 28vh) 0 0;
+  border-radius: min(115px, calc(var(--app-h) * 0.28)) min(115px, calc(var(--app-h) * 0.28)) 0 0;
   overflow: hidden;
   background: #1b1714;
   box-shadow:
@@ -607,7 +680,7 @@ html, body {
 
 /* ==================== フィナーレ暗転＆タップ落ち葉レイヤー ==================== */
 #finale-dim {
-  position: fixed;
+  position: absolute;
   inset: 0;
   background: rgba(15, 22, 34, 0.56);
   opacity: 0;
@@ -620,7 +693,7 @@ html, body {
 }
 
 #fx-layer {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 30;
   pointer-events: none;
@@ -640,3 +713,202 @@ html, body {
   pointer-events: none;
   will-change: transform, opacity;
 }
+
+/* ==================== 縦持ちレイアウト（スマホを縦のまま遊ぶ） ==================== */
+body.is-portrait-layout #home-screen {
+  background:
+    radial-gradient(circle at 16% 12%, rgba(255,255,255,0.18) 0 2px, transparent 3px),
+    radial-gradient(circle at 46% 8%, rgba(255,255,255,0.22) 0 1.8px, transparent 3px),
+    radial-gradient(circle at 78% 15%, rgba(255,255,255,0.2) 0 2px, transparent 3px),
+    radial-gradient(circle at 88% 9%, rgba(255,255,255,0.15) 0 1.5px, transparent 3px),
+    linear-gradient(180deg, #0d2b66 0%, #1d57ad 62%, #b5defa 62%, #eef8ff 100%);
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
+  gap: 10px;
+}
+
+body.is-portrait-layout .home-top {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+body.is-portrait-layout .home-top-main {
+  width: 100%;
+  justify-content: space-between;
+}
+body.is-portrait-layout .app-title-pill {
+  padding: 6px 13px;
+  font-size: 14px;
+  gap: 6px;
+}
+body.is-portrait-layout .octave-picker {
+  width: 100%;
+  justify-content: space-between;
+  padding: 5px 8px;
+}
+body.is-portrait-layout .oct-btn {
+  flex: 1;
+  text-align: center;
+  padding: 6px 8px;
+  font-size: 12.5px;
+}
+
+body.is-portrait-layout .song-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none;
+  grid-auto-flow: row;
+  grid-auto-columns: unset;
+  grid-auto-rows: auto;
+  gap: 10px;
+  align-content: start;
+  justify-content: stretch;
+  padding: 6px 2px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+body.is-portrait-layout .song-card {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-height: 82px;
+  max-height: 112px;
+}
+body.is-portrait-layout .song-card-label {
+  font-size: 12px;
+  padding: 2px 9px;
+}
+
+body.is-portrait-layout .home-bottom {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 4px;
+}
+body.is-portrait-layout .home-hint {
+  text-align: center;
+  font-size: 12.5px;
+}
+body.is-portrait-layout .free-piano-btn {
+  flex-direction: row;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 18px;
+  border-radius: 16px;
+}
+body.is-portrait-layout .free-piano-btn span {
+  font-size: 14.5px;
+}
+
+/* 縦持ちプレイ画面：上部に曲名＋空の広がり、下端にステージSVG、下部いっぱいに押しやすい鍵盤 */
+body.is-portrait-layout .home-fab {
+  width: 44px;
+  height: 44px;
+}
+body.is-portrait-layout .rotate-fab {
+  height: 44px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+body.is-portrait-layout .play-title-pill {
+  display: block;
+}
+
+body.is-portrait-layout .stage-wrap,
+body.is-portrait-layout #play-screen.mode-pompom .stage-wrap,
+body.is-portrait-layout #play-screen.mode-sanpo .stage-wrap,
+body.is-portrait-layout #play-screen.mode-birthday .stage-wrap,
+body.is-portrait-layout #play-screen.mode-pipipao .stage-wrap,
+body.is-portrait-layout #play-screen.mode-soremoiine .stage-wrap,
+body.is-portrait-layout #play-screen.mode-summer .stage-wrap,
+body.is-portrait-layout #play-screen.mode-oklahoma .stage-wrap {
+  height: auto;
+  flex: 1 1 42%;
+  min-height: 170px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+body.is-portrait-layout #play-screen.mode-free .stage-wrap {
+  height: auto;
+  flex: 1 1 38%;
+  min-height: 160px;
+  background: linear-gradient(180deg, #0b84ff 0%, #4dbdff 68%, #ffffff 94%);
+}
+
+/* 縦持ちでは SVG の上に空が広がるため、SVG 上端より上で各曲の SVG 上端カラーへ到達させて完全シームレスに繋ぐ */
+body.is-portrait-layout .stage-wrap {
+  background: linear-gradient(180deg, #52b4ff 0%, #87ceff 60%, #87ceff 100%);
+}
+body.is-portrait-layout #play-screen.mode-pompom .stage-wrap {
+  background: linear-gradient(180deg, #f5ab0e 0%, #f8b91e 60%, #f8b91e 100%);
+}
+body.is-portrait-layout #play-screen.mode-sanpo .stage-wrap {
+  background: linear-gradient(180deg, #32afff 0%, #5cc4ff 60%, #5cc4ff 100%);
+}
+body.is-portrait-layout #play-screen.mode-birthday .stage-wrap {
+  background: #fff6dc;
+}
+body.is-portrait-layout #scene-birthday,
+body.is-portrait-layout #scene-donguri,
+body.is-portrait-layout #scene-sanpo {
+  overflow: visible;
+}
+body.is-portrait-layout #play-screen.mode-pipipao .stage-wrap {
+  background: linear-gradient(180deg, #38b8ff 0%, #61ccff 60%, #61ccff 100%);
+}
+body.is-portrait-layout #play-screen.mode-soremoiine .stage-wrap {
+  background: #00bdb2;
+}
+body.is-portrait-layout #play-screen.mode-summer .stage-wrap {
+  background: linear-gradient(180deg, #0972e0 0%, #1490ff 60%, #1490ff 100%);
+}
+body.is-portrait-layout #play-screen.mode-oklahoma .stage-wrap {
+  background: linear-gradient(180deg, #eb573b 0%, #ff7452 60%, #ff7452 100%);
+}
+
+/* 曲ステージSVGは縦持ちで左右の余白背景をわずかに外へ逃がして主役キャラを大きく見せる（全キャラ見切れなし） */
+body.is-portrait-layout .stage-svg {
+  width: 112%;
+  max-width: none;
+  height: auto;
+  flex-shrink: 0;
+}
+body.is-portrait-layout #scene-free {
+  width: 100%;
+  height: 100%;
+}
+
+/* 縦持ち鍵盤：幅いっぱい＋程よい高さで白鍵8本を押しやすく */
+body.is-portrait-layout .piano-shell,
+body.is-portrait-layout #play-screen.mode-pompom .piano-shell,
+body.is-portrait-layout #play-screen.mode-sanpo .piano-shell,
+body.is-portrait-layout #play-screen.mode-birthday .piano-shell,
+body.is-portrait-layout #play-screen.mode-pipipao .piano-shell,
+body.is-portrait-layout #play-screen.mode-soremoiine .piano-shell,
+body.is-portrait-layout #play-screen.mode-summer .piano-shell,
+body.is-portrait-layout #play-screen.mode-oklahoma .piano-shell {
+  height: min(56%, 440px);
+  flex: 0 0 auto;
+  padding: 0 max(10px, var(--safe-right)) 0 max(10px, var(--safe-left));
+}
+body.is-portrait-layout #play-screen.mode-free .piano-shell {
+  height: min(60%, 470px);
+  flex: 0 0 auto;
+  padding: 0 max(6px, var(--safe-right)) 0 max(6px, var(--safe-left));
+}
+body.is-portrait-layout .piano-arch {
+  border-radius: 34px 34px 0 0;
+}
+body.is-portrait-layout #play-screen.mode-free .piano-arch {
+  border-radius: 26px 26px 0 0;
+}
+body.is-portrait-layout .key-black {
+  width: 7.8%;
+  height: 55%;
+  border-radius: 0 0 6px 6px;
+}
+body.is-portrait-layout .key-black[data-bpos="0"] { left: 8.6%; }
+body.is-portrait-layout .key-black[data-bpos="1"] { left: 21.1%; }
+body.is-portrait-layout .key-black[data-bpos="2"] { left: 46.1%; }
+body.is-portrait-layout .key-black[data-bpos="3"] { left: 58.6%; }
+body.is-portrait-layout .key-black[data-bpos="4"] { left: 71.1%; }

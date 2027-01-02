@@ -705,8 +705,9 @@
     const kind = preset ? preset.kind : kinds[Math.floor(Math.random() * kinds.length)];
     el.innerHTML = createFinaleSVG(kind, FINALE_COLORS[Math.floor(Math.random() * FINALE_COLORS.length)]);
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const { width: vw, height: vh } = ctx.getViewportSize
+      ? ctx.getViewportSize()
+      : { width: window.innerWidth, height: window.innerHeight };
     const scale = preset ? preset.scale : Math.max(0.75, Math.min(1.22, (vh * 0.25) / 104));
     const startX = preset ? preset.x : vw * 0.14 + Math.random() * (vw * 0.7);
     const startY = preset ? preset.y : -130;

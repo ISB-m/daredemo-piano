@@ -1,4 +1,4 @@
-const CACHE_NAME = "daredemo-piano-v18";
+const CACHE_NAME = "daredemo-piano-v19";
 const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
 const BRIGHT_SAMPLES = [];
 for (let midi = 52; midi <= 100; midi++) {
@@ -9,18 +9,18 @@ for (let midi = 52; midi <= 100; midi++) {
 const ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=18",
-  "./audio.js?v=18",
-  "./songs/registry.js?v=18",
-  "./songs/donguri.js?v=18",
-  "./songs/pompom.js?v=18",
-  "./songs/sanpo.js?v=18",
-  "./songs/birthday.js?v=18",
-  "./songs/pipipao.js?v=18",
-  "./songs/soremoiine.js?v=18",
-  "./songs/summer.js?v=18",
-  "./songs/oklahoma.js?v=18",
-  "./app.js?v=18",
+  "./style.css?v=19",
+  "./audio.js?v=19",
+  "./songs/registry.js?v=19",
+  "./songs/donguri.js?v=19",
+  "./songs/pompom.js?v=19",
+  "./songs/sanpo.js?v=19",
+  "./songs/birthday.js?v=19",
+  "./songs/pipipao.js?v=19",
+  "./songs/soremoiine.js?v=19",
+  "./songs/summer.js?v=19",
+  "./songs/oklahoma.js?v=19",
+  "./app.js?v=19",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",

@@ -848,8 +848,9 @@
     const pal = BIG_LEAF_PALETTES[Math.floor(Math.random() * BIG_LEAF_PALETTES.length)];
     el.innerHTML = createBigLeafSVG(pal, Math.random() < 0.7);
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const { width: vw, height: vh } = ctx.getViewportSize
+      ? ctx.getViewportSize()
+      : { width: window.innerWidth, height: window.innerHeight };
     // 画面高さの約24〜30%サイズの超特大リーフ
     const targetH = vh * (0.24 + Math.random() * 0.08);
     const scale = preset ? preset.scale : Math.max(0.75, Math.min(1.35, targetH / 140));

@@ -4,7 +4,7 @@
   "description": "広告なし！何歳でも遊べる魔法のピアノ",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#1a3c7c",
   "theme_color": "#1a3c7c",
   "icons": [

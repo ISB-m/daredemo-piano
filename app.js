@@ -32,6 +32,83 @@
   const pianoBoard = document.getElementById("piano-board");
   const finaleDim = document.getElementById("finale-dim");
   const fxLayer = document.getElementById("fx-layer");
+  const playTitlePill = document.getElementById("play-title-pill");
+  const btnRotateHome = document.getElementById("btn-rotate-home");
+  const btnRotatePlay = document.getElementById("btn-rotate-play");
+
+  // ==================== 縦持ち／90°回転よこ表示の自動レイアウト管理 ====================
+  const queryParams = new URLSearchParams(window.location.search);
+  let preferRotatedLandscape = false;
+  try {
+    preferRotatedLandscape = localStorage.getItem("piano_rotate_landscape") === "1";
+  } catch (_) {}
+  const rotateQuery = queryParams.get("rotate");
+  if (rotateQuery === "1" || rotateQuery === "true") preferRotatedLandscape = true;
+  else if (rotateQuery === "0" || rotateQuery === "false") preferRotatedLandscape = false;
+
+  let isRotatedLandscape = false;
+
+  function updateOrientationLayout() {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const isPortraitViewport = vh >= vw;
+    isRotatedLandscape = isPortraitViewport && preferRotatedLandscape;
+    const isPortraitLayout = isPortraitViewport && !preferRotatedLandscape;
+
+    document.body.classList.toggle("is-portrait-viewport", isPortraitViewport);
+    document.body.classList.toggle("is-portrait-layout", isPortraitLayout);
+    document.body.classList.toggle("is-rotated-landscape", isRotatedLandscape);
+
+    if (isRotatedLandscape) {
+      document.documentElement.style.setProperty("--rot-w", `${vh}px`);
+      document.documentElement.style.setProperty("--rot-h", `${vw}px`);
+    } else {
+      document.documentElement.style.removeProperty("--rot-w");
+      document.documentElement.style.removeProperty("--rot-h");
+    }
+
+    const homeLabel = btnRotateHome && btnRotateHome.querySelector(".rotate-btn-label");
+    if (homeLabel) homeLabel.textContent = isRotatedLandscape ? "たて表示" : "よこ表示";
+    if (btnRotateHome) {
+      btnRotateHome.setAttribute("aria-label", isRotatedLandscape ? "縦表示にきりかえ" : "横表示にきりかえ");
+    }
+    const playLabel = btnRotatePlay && btnRotatePlay.querySelector(".rotate-fab-label");
+    if (playLabel) playLabel.textContent = isRotatedLandscape ? "たて" : "よこ";
+    if (btnRotatePlay) {
+      btnRotatePlay.setAttribute("aria-label", isRotatedLandscape ? "縦表示にきりかえ" : "横表示にきりかえ");
+    }
+  }
+
+  function toggleRotateMode() {
+    window.pianoAudio.ensureContext();
+    window.pianoAudio.playSelectPop();
+    releaseAllKeys();
+    preferRotatedLandscape = !preferRotatedLandscape;
+    try { localStorage.setItem("piano_rotate_landscape", preferRotatedLandscape ? "1" : "0"); } catch (_) {}
+    updateOrientationLayout();
+  }
+
+  if (btnRotateHome) btnRotateHome.addEventListener("click", toggleRotateMode);
+  if (btnRotatePlay) btnRotatePlay.addEventListener("click", toggleRotateMode);
+  window.addEventListener("resize", updateOrientationLayout);
+  window.addEventListener("orientationchange", updateOrientationLayout);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", updateOrientationLayout);
+  }
+  updateOrientationLayout();
+
+  // ビューポート座標（e.clientX/Y・getBoundingClientRect中心）を #fx-layer のローカル座標へ変換
+  function toFxCoords(clientX, clientY) {
+    if (!isRotatedLandscape) return { x: clientX, y: clientY };
+    return { x: clientY, y: window.innerWidth - clientX };
+  }
+
+  function getViewportSize() {
+    return {
+      width: fxLayer.clientWidth || (isRotatedLandscape ? window.innerHeight : window.innerWidth),
+      height: fxLayer.clientHeight || (isRotatedLandscape ? window.innerWidth : window.innerHeight)
+    };
+  }
 
   // ==================== オクターブ設定（4=ひくめC4 / 5=ふつうC5 / 6=本家C6） ====================
   let baseOctave = 4;
@@ -82,14 +159,15 @@
 
   // ==================== 共通エフェクト（ミニ落ち葉・キラキラ） ====================
   function spawnMiniLeaf(x, y, forcedColor = null) {
+    const pt = toFxCoords(x, y);
     const p = document.createElement("div");
     p.className = "leaf-particle";
     const colors = ["#ff4d5a", "#ff7aa2", "#ffd43b", "#ff8c24", "#5cd65c"];
     const col = forcedColor || colors[Math.floor(Math.random() * colors.length)];
     const size = 11 + Math.random() * 10;
     p.innerHTML = `<svg viewBox="0 0 24 24" width="${size}" height="${size}"><path d="M12,2 C19,7 21,15 12,22 C3,15 5,7 12,2 Z" fill="${col}"/></svg>`;
-    p.style.left = `${x - size / 2}px`;
-    p.style.top = `${y - size / 2}px`;
+    p.style.left = `${pt.x - size / 2}px`;
+    p.style.top = `${pt.y - size / 2}px`;
     const angle = Math.random() * Math.PI * 2;
     const dist = 42 + Math.random() * 78;
     const dx = Math.cos(angle) * dist;
@@ -104,14 +182,15 @@
   }
 
   function spawnMiniSparkles(x, y, color) {
+    const pt = toFxCoords(x, y);
     for (let i = 0; i < 6; i++) {
       const s = document.createElement("div");
       s.className = "leaf-particle";
       s.textContent = "✦";
       s.style.color = color;
       s.style.fontSize = `${14 + Math.random() * 10}px`;
-      s.style.left = `${x}px`;
-      s.style.top = `${y}px`;
+      s.style.left = `${pt.x}px`;
+      s.style.top = `${pt.y}px`;
       const angle = (Math.PI * 2 * i) / 6 + Math.random() * 0.4;
       const dist = 28 + Math.random() * 34;
       s.style.setProperty("--dx", `${(Math.cos(angle) * dist).toFixed(1)}px`);
@@ -129,6 +208,7 @@
     audio: window.pianoAudio,
     fxLayer,
     clamp,
+    getViewportSize,
     spawnMiniLeaf,
     spawnMiniSparkles,
     nextChimeIndex: () => leafChimeCounter++,
@@ -196,6 +276,7 @@
     playScreen.classList.add("active");
     const modeClass = song ? song.modeClass : "mode-free";
     if (modeClass) playScreen.classList.add(modeClass);
+    if (playTitlePill) playTitlePill.textContent = song ? song.title : "ふつうのピアノ";
     (song ? sceneEls[mode] : sceneFree).style.display = "block";
   }
 
@@ -439,6 +520,6 @@
     if (preset.litKey) setKeyLit(pianoBoard.querySelector(`[data-key-id="${preset.litKey}"]`), true);
   }
 
-  const pv = new URLSearchParams(window.location.search).get("preview");
+  const pv = queryParams.get("preview");
   if (pv) applyPreview(pv);
 })();
