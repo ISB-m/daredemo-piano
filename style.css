@@ -297,6 +297,9 @@ html, body {
 #play-screen.mode-summer {
   background: #147ec9;
 }
+#play-screen.mode-oklahoma {
+  background: #8f3e20;
+}
 
 /* 左上の丸いピンク・ホームボタン（画面高さに連動してちょうどいい引きサイズ） */
 .home-fab {
@@ -362,6 +365,10 @@ html, body {
   height: 43%;
   background: linear-gradient(180deg, #1490ff 0%, #72d2ff 48%, #35b7f7 66%, #229de8 84%, #188ad6 100%);
 }
+#play-screen.mode-oklahoma .stage-wrap {
+  height: 43%;
+  background: linear-gradient(180deg, #ff7452 0%, #ffae5c 42%, #ffe7a3 68%, #c46237 72%, #a64b2a 100%);
+}
 
 .stage-svg {
   width: 100%;
@@ -375,7 +382,8 @@ html, body {
 #bday-cake-root, .bday-balloon-hit, #hana-root, #momo-root,
 #sm-vee-root, #sm-pop-root, #sm-wak-root, #sm-mar-root, #sm-mos-root, #sm-doh-root,
 #sm-rainbow-root, #sm-cloudL-root, #sm-cloudR-root,
-#smr-sun-root, #smr-flower-root, #smr-yacht-root, #smr-dolphin-root, #smr-watermelon-root {
+#smr-sun-root, #smr-flower-root, #smr-yacht-root, #smr-dolphin-root, #smr-watermelon-root,
+#ok-bear-root, #ok-rabbit-root, #ok-turkey-root, #ok-fire-root, #ok-sun-root {
   cursor: pointer;
 }
 
@@ -478,6 +486,10 @@ html, body {
   height: 57%;
   background: linear-gradient(180deg, #188ad6 0%, #106bb0 52%, #094578 100%);
 }
+#play-screen.mode-oklahoma .piano-shell {
+  height: 57%;
+  background: linear-gradient(180deg, #a64b2a 0%, #87391c 52%, #5c230f 100%);
+}
 
 .piano-arch {
   position: relative;
@@ -500,6 +512,11 @@ html, body {
   box-shadow:
     inset 0 8px 18px rgba(0, 0, 0, 0.45),
     0 -2px 0 rgba(8, 52, 92, 0.6);
+}
+#play-screen.mode-oklahoma .piano-arch {
+  box-shadow:
+    inset 0 8px 18px rgba(0, 0, 0, 0.45),
+    0 -2px 0 rgba(92, 35, 15, 0.6);
 }
 #play-screen.mode-free .piano-arch {
   border-radius: 95px 95px 0 0;
