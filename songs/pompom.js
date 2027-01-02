@@ -2,15 +2,15 @@
 (() => {
   "use strict";
 
-  // ==================== 曲データ②：プリンとマフィンのポムポムビート☆ フルサビ（原曲キー Eメジャー・全79音） ====================
+  // ==================== 曲データ②：プリンとマフィンのポムポムビート☆ フルサビ（原曲キー Eメジャー・全86音） ====================
   // 基準Cからの半音オフセット：B↓=-1, C#=1, E=4, F#=6, G#=8, A=9, B=11, E↑=16
   const OFFSETS = [
     // チャームポイントはー (8)
     4, 6, 8, 9, 11, 9, 8, 6,
     // おしりのしるしー (7)
-    8, 4, 4, -1, 4, 8, 8,
-    // みぎにひだりに いっしょに bounce! ポムポムしよ？ (10)
-    4, 6, 8, 9, 11, 9, 8, 8, 8, 4,
+    8, 4, 4, 1, -1, 8, 8,
+    // みぎにひだりに いっしょに bounce! ポムポムしよ？ ワン・ツー・スリー！ (16)
+    4, 6, 8, 9, 11, 9, 8, 8, 8, 4, 16, 4, 16, 8, 8, 8,
     // ① ポッ・ポッ・ポ ポムポム (7)
     4, 4, 4, 6, 8, 6, 8,
     // ② ポッ・ポッ・ポ ポムポム (7)
@@ -23,8 +23,8 @@
     4, 4, 4, 6, 8, 6, 8,
     // ⑥ ポッ・ポッ・ポ ポムポム (7)
     4, 4, 4, 1, -1, 1, -1,
-    // ⑦ ポッ・ポポ・ポポ ポムポム！(9) + 決め「ぼくプリン！」(1)
-    4, 4, 4, 4, 4, 6, 8, 6, 8, 16
+    // ⑦ ポッ・ポポ・ポポ ポムポム！(9) + 決め「ぼくプリン！」(2)
+    4, 4, 4, 4, 4, 6, 8, 6, 8, 8, 16
   ];
 
   // ==================== ホーム画面のカード絵 ====================
@@ -395,9 +395,9 @@
         pomAnim.sqVelM = 2.6;
         spawnBeatRing(pomAnim.px, 150, "#fff8cc");
       }
-    } else if (step <= 25) {
-      // 「みぎに ひだりに いっしょに bounce! ポムポムしよ？」
-      const sub = step - 15; // 1..10
+    } else if (step <= 31) {
+      // 「みぎに ひだりに いっしょに bounce! ポムポムしよ？ ワン・ツー・スリー！」
+      const sub = step - 15; // 1..16
       if (sub <= 4) {
         // 右へ大きくステップ！
         pomAnim.targetPx = 660;
@@ -414,25 +414,34 @@
         pomAnim.targetRotM = -16;
         setPurinPose("front");
         setMuffinPose("front");
-      } else {
-        // bounce! ポムポムしよ？ → 中央で大きくハイジャンプ＆満面スマイル！
+      } else if (sub <= 13) {
+        // いっしょに bounce! ポムポムしよ？ → 中央で大きくハイジャンプ＆満面スマイル！
         pomAnim.targetPx = 575;
         pomAnim.targetMx = 730;
-        pomAnim.targetRotP = 0;
-        pomAnim.targetRotM = 0;
+        pomAnim.targetRotP = sub % 2 === 0 ? 6 : -6;
+        pomAnim.targetRotM = sub % 2 === 0 ? -6 : 6;
+        setPurinPose("happy");
+        setMuffinPose("happy");
+      } else {
+        // ワン・ツー・スリー！ → 後半ビートに向けて左右にステップ＆ハイテンション！
+        const countStep = sub - 14; // 0, 1, 2
+        pomAnim.targetPx = 560 + (countStep === 1 ? 36 : -36);
+        pomAnim.targetMx = 755 + (countStep === 1 ? -32 : 32);
+        pomAnim.targetRotP = countStep === 1 ? 14 : -14;
+        pomAnim.targetRotM = countStep === 1 ? -14 : 14;
         setPurinPose("happy");
         setMuffinPose("happy");
       }
       if (!immediate) {
-        const big = sub >= 8;
+        const big = sub === 11 || sub === 13 || sub >= 14;
         bouncePom(big ? -330 : -230, big ? -350 : -260);
         pomAnim.sqVelP = big ? 3.2 : 2.2;
         pomAnim.sqVelM = big ? 3.2 : 2.4;
-        if (big) spawnBeatRing(640, 145, "#ffffff");
+        if (big) spawnBeatRing(640, 145, sub >= 14 ? "#fff4a3" : "#ffffff");
       }
     } else if (step < OFFSETS.length) {
-      // 後半「ポッポッポ ポムポム」原曲フル7フレーズ：前半はステップ＆おしり、後半は左右クロス＆大盛り上がり！
-      const sub = step - 25; // 0..53
+      // 後半「ポッポッポ ポムポム」原曲フル7フレーズ＋「ぼく」：前半はステップ＆おしり、後半は左右クロス＆大盛り上がり！
+      const sub = step - 32; // 0..53
       const secondHalf = sub >= 30; // ⑤〜⑦フレーズ目はさらにハイテンション！
       const bar = Math.floor(sub / 7);
       const beat = sub % 7;
